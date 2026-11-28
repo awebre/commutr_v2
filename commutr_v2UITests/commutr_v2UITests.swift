@@ -162,6 +162,9 @@ final class commutr_v2UITests: XCTestCase {
         }
         app.buttons.containing(.staticText, identifier: " Mazda ").firstMatch.tap()
         app.buttons["Add service visit"].tap()
+        app.buttons["Import service sheets"].tap()
+        XCTAssertTrue(app.buttons["Choose page photos"].waitForExistence(timeout: 5))
+        app.buttons["Cancel"].tap()
         let shop = app.textFields["Shop"]
         shop.tap()
         shop.typeText("Oak Street Auto")

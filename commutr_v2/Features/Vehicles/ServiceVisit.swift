@@ -88,6 +88,7 @@ final class ServiceItem {
     }
     enum Status: String, Codable, CaseIterable {
         case performed = "Performed", recommended = "Recommended", declined = "Declined"
+        case ordered = "Parts ordered", notPerformed = "Not performed", unconfirmed = "Needs review"
     }
     var visit: ServiceVisit?
     init(id: UUID) { itemID = id }

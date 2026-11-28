@@ -5,6 +5,7 @@
 //  Created by Austin Webre on 11/14/23.
 //
 
+import PDFKit
 import SwiftData
 import XCTest
 @testable import Daily_Commutr
@@ -590,5 +591,66 @@ final class ServiceHistoryTests: XCTestCase {
         let restored = try VehicleBackup(context: ModelContext(db))
         XCTAssertEqual(restored.markers, backup.markers)
         XCTAssertTrue(try RestorePreview(backup: backup, local: restored).defaultSelection.isEmpty)
+    }
+}
+
+
+final class ServiceSheetReaderTests: XCTestCase {
+    private func cell(_ text: String, _ x: CGFloat, _ y: CGFloat, slope: CGFloat = 0) -> ServiceSheetReader.Cell {
+        .init(text: text, box: CGRect(x: x - 0.03, y: 1 - y - 0.005, width: 0.06, height: 0.01), slope: slope)
+    }
+
+    func testImportsLineTotalAndPreservesOrderedStatusAcrossRepeatedPages() throws {
+        let line = [cell("F** Cabin filter", 0.12, 0.29), cell("SPECIAL ORDER PART", 0.22, 0.32),
+                    cell("TOTAL LINE F:", 0.70, 0.40, slope: 0.04),
+                    cell("29.00", 0.9, 0.39), cell("0.00", 0.9, 0.408)]
+        let summary = [cell("THIS AMOUNT", 0.7, 0.88), cell("12.00", 0.9, 0.88)]
+        let r = try ServiceSheetReader.read([summary, line, line])
+        XCTAssertEqual(r.items.count, 1)
+        XCTAssertEqual(r.items.first?.price, 0)
+        XCTAssertEqual(r.items.first?.status, .ordered)
+        XCTAssertEqual(r.total, 12)
+    }
+
+    func testReceiptCannotReplaceInvoiceTotalOrClaimUnverifiedSurcharge() throws {
+        let invoice = [cell("THIS AMOUNT", 0.7, 0.88), cell("100.00", 0.9, 0.88)]
+        let receipt = [cell("Base Amount:", 0.1, 0.3), cell("$180.00", 0.9, 0.31),
+                       cell("Surcharge Amount:", 0.1, 0.35), cell("$1.00", 0.9, 0.36),
+                       cell("Transaction Amount:", 0.1, 0.4), cell("$103.00", 0.9, 0.41)]
+        let r = try ServiceSheetReader.read([receipt, invoice])
+        XCTAssertEqual(r.total, 100)
+        XCTAssertTrue(r.warnings.contains { $0.contains("surcharge") })
+        XCTAssertFalse(r.notes.contains { $0.contains("surcharge") })
+    }
+
+    func testPhotoPacketBecomesEditableFieldsAndOneMultipageAttachment() async throws {
+        func sheet(_ line: String) -> Data {
+            let size = CGSize(width: 800, height: 600)
+            let renderer = UIGraphicsImageRenderer(size: size)
+            return renderer.jpegData(withCompressionQuality: 0.9) { canvas in
+                UIColor.white.setFill()
+                canvas.fill(CGRect(origin: .zero, size: size))
+                line.draw(at: CGPoint(x: 50, y: 60), withAttributes: [
+                    .font: UIFont.systemFont(ofSize: 28), .foregroundColor: UIColor.black
+                ])
+            }
+        }
+        let pages = [sheet("INVOICE TOTAL $42.50"), sheet("Inspection Checklist")]
+        let packet = try await ServiceSheetPacket.make(count: pages.count) { pages[$0] }
+        XCTAssertEqual(packet.reading.total, Decimal(string: "42.50"))
+        var draft = ServiceVisitDraft(.init(shop: "My shop", notes: "Existing note"))
+        draft.include(packet.reading, pages: packet.pdf)
+        let values = try draft.values()
+        XCTAssertEqual(values.shop, "My shop")
+        XCTAssertTrue(values.notes.contains("Existing note"))
+        XCTAssertEqual(values.invoiceTotal, packet.reading.total)
+        XCTAssertEqual(PDFDocument(data: try XCTUnwrap(values.invoiceData))?.pageCount, 2)
+    }
+
+    func testDifferentInvoiceNumbersCannotBeCombined() {
+        func page(_ id: String) -> [ServiceSheetReader.Cell] {
+            [cell(id, 0.51, 0.14), cell("*INVOICE*", 0.51, 0.16)]
+        }
+        XCTAssertThrowsError(try ServiceSheetReader.read([page("1234"), page("5678")]))
     }
 }

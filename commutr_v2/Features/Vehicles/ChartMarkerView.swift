@@ -68,6 +68,7 @@ struct ChartMarkerView: View {
     @State private var serviceMode: Bool
     @State private var serviceDraft: ServiceVisitDraft
     @State private var originalService: ServiceVisit.Values?
+    @State private var importingSheets = false
     @State private var choosingIcon = false
     @State private var originalIcon: String?
     @State private var originalDay: Int?
@@ -134,6 +135,9 @@ struct ChartMarkerView: View {
                     .accessibilityIdentifier("choose-marker-icon")
                 }
                 if serviceMode {
+                    if serviceDraft.invoiceData == nil {
+                        Button("Import service sheets", systemImage: "doc.viewfinder") { importingSheets = true }
+                    }
                     ServiceVisitFields(draft: $serviceDraft, error: $error)
                 } else {
                     Button("Add service details", systemImage: "wrench.adjustable") { serviceMode = true }
@@ -155,6 +159,12 @@ struct ChartMarkerView: View {
                 }
             }
             .navigationTitle(serviceMode ? (originalService == nil ? "Add service visit" : "Edit service visit") : (original == nil ? "Add marker" : "Chart marker"))
+            .sheet(isPresented: $importingSheets) {
+                ServiceSheetImport(vehicleName: vehicle.getName()) { reading, pdf in
+                    if let day = reading.date, event == nil { date = day }
+                    serviceDraft.include(reading, pages: pdf)
+                }
+            }
             .navigationDestination(isPresented: $choosingIcon) {
                 MarkerIconPicker(selection: $icon)
             }

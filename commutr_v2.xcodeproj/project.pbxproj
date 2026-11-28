@@ -50,6 +50,8 @@
 		F1A402762C00FA3200000012 /* MarkerIconPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A402762C00FA3200000011 /* MarkerIconPicker.swift */; };
 		F1A402762C00FA3200000022 /* ServiceVisit.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A402762C00FA3200000021 /* ServiceVisit.swift */; };
 		F1A402762C00FA3200000032 /* ServiceHistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A402762C00FA3200000031 /* ServiceHistoryView.swift */; };
+		F1A402762C00FB1100000032 /* ServiceSheetReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A402762C00FB1100000031 /* ServiceSheetReader.swift */; };
+		F1A402762C00FB1200000032 /* ServiceSheetImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A402762C00FB1200000031 /* ServiceSheetImport.swift */; };
 		F1A402762C00002500000002 /* VehicleBackup.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A402762C00002500000001 /* VehicleBackup.swift */; };
 		F1A402762C00002600000002 /* VehicleBackupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A402762C00002600000001 /* VehicleBackupView.swift */; };
 		F5EE2E0706067A0B29FF490A /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BFFFD3FFF340DC1BACB96049 /* Foundation.framework */; };
@@ -143,6 +145,8 @@
 		F1A402762C00FA3200000011 /* MarkerIconPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkerIconPicker.swift; sourceTree = "<group>"; };
 		F1A402762C00FA3200000021 /* ServiceVisit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServiceVisit.swift; sourceTree = "<group>"; };
 		F1A402762C00FA3200000031 /* ServiceHistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServiceHistoryView.swift; sourceTree = "<group>"; };
+		F1A402762C00FB1100000031 /* ServiceSheetReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServiceSheetReader.swift; sourceTree = "<group>"; };
+		F1A402762C00FB1200000031 /* ServiceSheetImport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServiceSheetImport.swift; sourceTree = "<group>"; };
 		F1A402762C00002500000001 /* VehicleBackup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleBackup.swift; sourceTree = "<group>"; };
 		F1A402762C00002600000001 /* VehicleBackupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleBackupView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -318,6 +322,8 @@
 				F1A402762C00FA3200000011 /* MarkerIconPicker.swift */,
 				F1A402762C00FA3200000021 /* ServiceVisit.swift */,
 				F1A402762C00FA3200000031 /* ServiceHistoryView.swift */,
+				F1A402762C00FB1100000031 /* ServiceSheetReader.swift */,
+				F1A402762C00FB1200000031 /* ServiceSheetImport.swift */,
 				F1A402762C00002500000001 /* VehicleBackup.swift */,
 				F1A402762C00002600000001 /* VehicleBackupView.swift */,
 			);
@@ -510,6 +516,8 @@
 				F1A402762C00FA3200000012 /* MarkerIconPicker.swift in Sources */,
 				F1A402762C00FA3200000022 /* ServiceVisit.swift in Sources */,
 				F1A402762C00FA3200000032 /* ServiceHistoryView.swift in Sources */,
+				F1A402762C00FB1100000032 /* ServiceSheetReader.swift in Sources */,
+				F1A402762C00FB1200000032 /* ServiceSheetImport.swift in Sources */,
 				F1A402762C00002500000002 /* VehicleBackup.swift in Sources */,
 				F1A402762C00002600000002 /* VehicleBackupView.swift in Sources */,
 				4FEF4CE02B0C4394007900D2 /* FillUpsListView.swift in Sources */,

@@ -166,6 +166,30 @@ struct ServiceVisitDraft: Equatable {
         invoiceData = values.invoiceData
     }
 
+    mutating func include(_ reading: ServiceSheetReader.Reading, pages: Data) {
+        func format(_ value: Decimal?) -> String {
+            value.map { NSDecimalNumber(decimal: $0).description(withLocale: Locale.current) } ?? ""
+        }
+        if shop.isEmpty { shop = reading.shop ?? "" }
+        if total.isEmpty { total = format(reading.total) }
+        if tax.isEmpty { tax = format(reading.tax) }
+        if odometer.isEmpty { odometer = reading.miles ?? "" }
+        var existing = rows
+        for item in reading.items {
+            let price = format(item.price)
+            if let index = existing.firstIndex(where: { $0.name == item.name && $0.price == price && $0.status == item.status }) {
+                existing.remove(at: index)
+            } else {
+                rows.append(Row(id: UUID(), name: item.name, price: price, status: item.status))
+            }
+        }
+        var lines = notes.components(separatedBy: "\n").filter { !$0.isEmpty }
+        for note in reading.notes where !lines.contains(note) { lines.append(note) }
+        notes = lines.joined(separator: "\n")
+        invoiceName = "Service sheets.pdf"
+        invoiceData = pages
+    }
+
     func values() throws -> ServiceVisit.Values {
         func number(_ input: String, _ field: String) throws -> Decimal? {
             let value = input.trimmingCharacters(in: .whitespacesAndNewlines)

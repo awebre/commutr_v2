@@ -19,7 +19,7 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Suggest nearby gas stations when you scan a pump or choose a station for a fill-up.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Scan your trip meter or the gallons and price on your pump display.</string>
+	<string>Scan service paperwork, your trip meter, or the gallons and price on your pump display.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>
