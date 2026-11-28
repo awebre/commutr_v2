@@ -1,0 +1,63 @@
+{
+  "fill": {
+    "solid": "srgb:0.403921568627451,0.4823529411764706,0.5333333333333333,1.0"
+  },
+  "groups": [
+    {
+      "layers": [
+        {
+          "image-name": "3.svg",
+          "name": "Gauge reading"
+        }
+      ],
+      "name": "Gauge reading",
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.35
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.18
+      }
+    },
+    {
+      "layers": [
+        {
+          "image-name": "2.svg",
+          "name": "Ivory dial"
+        }
+      ],
+      "name": "Ivory dial",
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.35
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.18
+      }
+    },
+    {
+      "layers": [
+        {
+          "image-name": "1.svg",
+          "name": "Glass lens"
+        }
+      ],
+      "name": "Glass lens",
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.35
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.18
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": [
+      "iOS"
+    ]
+  }
+}

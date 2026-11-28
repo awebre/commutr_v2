@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs>
+<radialGradient id="glass" cx="26%" cy="36%" r="84%" fx="26%" fy="36%"><stop stop-color="#e1e0dc" stop-opacity=".99"/><stop offset=".24" stop-color="#d5d4d0" stop-opacity=".95"/><stop offset=".53" stop-color="#b5b6b5" stop-opacity=".83"/><stop offset=".74" stop-color="#949897" stop-opacity=".76"/><stop offset="1" stop-color="#cacac6" stop-opacity=".72"/></radialGradient>
+<radialGradient id="bounce" gradientUnits="userSpaceOnUse" cx="-26" cy="-95" r="122"><stop stop-color="#b3d6cd" stop-opacity=".22"/><stop offset=".55" stop-color="#87c7bf" stop-opacity=".4678"/><stop offset=".83" stop-color="#57d5cc" stop-opacity=".84"/><stop offset="1" stop-color="#8af7e2" stop-opacity=".93"/></radialGradient>
+<linearGradient id="vein" x2="0%" y2="100%"><stop stop-color="#868b88" stop-opacity=".10"/><stop offset=".5" stop-color="#686e6c" stop-opacity=".75"/><stop offset="1" stop-color="#797e7a" stop-opacity=".68"/></linearGradient></defs>
+<g transform="translate(500.31 519.42) scale(2.12) rotate(29) translate(0 78)">
+<path d="M-15 24 Q-1 17 2 -4" fill="none" stroke="#b7bab6" stroke-opacity="0.68" stroke-width="8" stroke-linecap="round"/>
+<path d="M0 0 Q-66 0 -71 -65 Q-75 -139 32 -202 Q31 -164 46 -125 Q81 -47 0 0Z" fill="url(#glass)" fill-opacity=".02" stroke="#d8d9d6" stroke-opacity=".48" stroke-width="1.3"/>
+<path d="M0 0 Q-66 0 -71 -65 Q-75 -139 32 -202 Q31 -164 46 -125 Q81 -47 0 0Z" fill="url(#bounce)" fill-opacity=".855"/><path d="M-1 3 C13 -38 -21 -84 -4 -127 Q4 -148 16 -165 Q4 -142 0 -124 C-11 -85 20 -36 3 3Z" fill="url(#vein)" fill-opacity="0.68"/></g></svg>

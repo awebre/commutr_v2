@@ -1,0 +1,74 @@
+{
+  "fill": {
+    "solid": "srgb:0.16,0.25,0.27,1"
+  },
+  "groups": [
+    {
+      "name": "Numerals",
+      "layers": [
+        {
+          "image-name": "3.svg",
+          "name": "Numerals"
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.09
+      }
+    },
+    {
+      "name": "Overlapping wheels",
+      "layers": [
+        {
+          "image-name": "4.svg",
+          "name": "Overlapping wheels"
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.09
+      },
+      "glass": true,
+      "translucency": {
+        "enabled": true,
+        "value": 0.55
+      }
+    },
+    {
+      "name": "Rear wheels",
+      "layers": [
+        {
+          "image-name": "2.svg",
+          "name": "Rear wheels"
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.09
+      },
+      "glass": true,
+      "translucency": {
+        "enabled": true,
+        "value": 0.55
+      }
+    },
+    {
+      "name": "Teal dash",
+      "layers": [
+        {
+          "image-name": "1.svg",
+          "name": "Teal dash"
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.09
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": [
+      "iOS"
+    ]
+  }
+}
