@@ -1,0 +1,45 @@
+full-readings	Complete	12.352 gal	24.57 USD	1.989 USD/gal
+gas-prices	Manual	— gal	— USD	— USD/gal
+las-vegas	Complete	19.186 gal	101.67 USD	5.299 USD/gal
+litres	Correct rejection	— gal	— USD	— USD/gal
+modern-pump	Complete	7.163 gal	28.64 USD	3.998 USD/gal
+orlando	Complete	16.849 gal	85.24 USD	5.059 USD/gal
+printing-receipt	Manual	— gal	— USD	— USD/gal
+pump-detail	Correct rejection	— gal	— USD	— USD/gal
+touchscreen	Complete	6.263 gal	20.04 USD	3.2 USD/gal
+web-01	Manual	— gal	— USD	— USD/gal
+web-02	Manual	— gal	— USD	— USD/gal
+web-05	Manual	— gal	— USD	— USD/gal
+web-07	Manual	— gal	— USD	— USD/gal
+web-10	Complete	12.866 gal	45.66 USD	3.549 USD/gal
+web-14	Complete	16.132 gal	100 USD	6.199 USD/gal
+web-16	Manual	— gal	— USD	— USD/gal
+web-18	Gallons only	28.336 gal	— USD	— USD/gal
+web-19	Manual	— gal	— USD	— USD/gal
+web-21	Complete	21.904 gal	149.8 USD	6.839 USD/gal
+web-22	Manual	— gal	— USD	— USD/gal
+web-23	Manual	— gal	— USD	— USD/gal
+web-25	Manual	— gal	— USD	— USD/gal
+web-26	Incorrect	17.939 gal	14.75 USD	0.822 USD/gal
+web-27	Correct rejection	— gal	— USD	— USD/gal
+web-28	Manual	— gal	— USD	— USD/gal
+web-34	Manual	— gal	— USD	— USD/gal
+web-37	Correct rejection	— gal	— USD	— USD/gal
+web-42	Incorrect	236.102 gal	1227.45 USD	5.199 USD/gal
+web-43	Manual	— gal	— USD	— USD/gal
+web-48	Correct rejection	— gal	— USD	— USD/gal
+web-54	Complete	24.259 gal	52.38 USD	2.159 USD/gal
+web-55	Correct rejection	— gal	— USD	— USD/gal
+web-56	Correct rejection	— gal	— USD	— USD/gal
+web-61	Correct rejection	— gal	— USD	— USD/gal
+web-62	Correct rejection	— gal	— USD	— USD/gal
+web-64	Correct rejection	— gal	— USD	— USD/gal
+wick-jacksonville	Incorrect	8.34 gal	8.34 USD	1 USD/gal
+
+development · 37 photos
+Complete	9
+Gallons only	1
+Correct rejection	10
+Manual	14
+Incorrect	3
+Error	0
