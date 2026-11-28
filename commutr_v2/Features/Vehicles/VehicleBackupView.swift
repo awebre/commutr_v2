@@ -38,7 +38,7 @@ struct VehicleBackupView: View {
                 Button("Save Backup to Files", systemImage: "square.and.arrow.up", action: export)
                 Button("Restore from File", systemImage: "arrow.counterclockwise") { importing = true }
             } footer: {
-                Text("Includes vehicles, archived vehicles, fill-ups, station links, and drafts on this device.")
+                Text("Includes vehicles, archived vehicles, fill-ups, station links, chart markers, and drafts on this device.")
             }
             if let status { Text(status).foregroundStyle(.secondary) }
         }
@@ -81,7 +81,7 @@ struct VehicleBackupView: View {
         do {
             let backup = try VehicleBackup(context: context)
             document = try BackupDocument(backup)
-            exportSummary = "\(backup.vehicles.count) vehicles, \(backup.fillUps.count) fill-ups, \(backup.drafts.count) drafts."
+            exportSummary = "\(backup.vehicles.count) vehicles, \(backup.fillUps.count) fill-ups, \(backup.markers.count) markers, \(backup.drafts.count) drafts."
             exporting = true
         } catch { report(error) }
     }

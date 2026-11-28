@@ -44,6 +44,17 @@ final class commutr_v2UITests: XCTestCase {
         let tabs = app.tabBars
         tabs.buttons["Charts"].tap()
         XCTAssertTrue(app.staticTexts["No fill-ups yet"].exists)
+        app.buttons["Markers"].tap()
+        app.buttons["Add marker"].tap()
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Event date")).firstMatch.waitForExistence(timeout: 5), app.debugDescription)
+        app.textFields["Marker label"].tap()
+        app.textFields["Marker label"].typeText("Route changed")
+        app.buttons["Save"].tap()
+        XCTAssertTrue(app.staticTexts["No fill-ups yet"].exists)
+        app.buttons["Markers"].tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Route changed")).firstMatch.tap()
+        app.buttons["Remove marker"].tap()
+        app.buttons["Remove"].tap()
         tabs.buttons["Home"].tap()
         app.buttons["Add Fill Up"].tap()
         for (placeholder, value) in [("450.25", "300"), ("$2.89", "3"), ("16.739", "10")] {
@@ -56,8 +67,7 @@ final class commutr_v2UITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "30 MPG")).firstMatch.waitForExistence(timeout: 5))
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "$3.000/gal")).firstMatch.exists)
         let marker = app.buttons["marker-Fuel economy · MPG"]
-        marker.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0))
-            .withOffset(CGVector(dx: 65, dy: -70)).press(forDuration: 0.8)
+        marker.tap()
         let markerLabel = app.textFields["Marker label"]
         markerLabel.tap()
         markerLabel.typeText("New tires")

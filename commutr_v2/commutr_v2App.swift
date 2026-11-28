@@ -236,7 +236,7 @@ private struct VehicleNavigationView: View {
                                 destination = .charts
                             }
                         } else {
-                            VehicleChartsView(vehicleID: vehicle.id, target: $chartTarget)
+                            VehicleChartsView(vehicle: vehicle, target: $chartTarget)
                         }
                     }
                     .id(vehicle.id)

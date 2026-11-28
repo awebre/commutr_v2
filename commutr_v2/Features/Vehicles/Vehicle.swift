@@ -17,6 +17,9 @@ final class Vehicle : Identifiable {
     var isPrimary: Bool?
     var archivedAt: Date?
 
+    @Relationship(deleteRule: .cascade, inverse: \VehicleEvent.vehicle)
+    var events: [VehicleEvent]?
+
     var historySummary: String {
         let entries = fillUps ?? []
         let count = entries.count == 1 ? "1 fill-up" : "\(entries.count) fill-ups"
@@ -66,5 +69,47 @@ final class Vehicle : Identifiable {
     
     public func getName() -> String {
         return "\(self.year ?? "") \(self.make ?? "") \(self.model ?? "")"
+    }
+}
+
+@Model
+final class VehicleEvent {
+    var eventID: UUID = UUID()
+    var day: Int = 0
+    var label: String = ""
+    var vehicle: Vehicle?
+
+    init(vehicle: Vehicle, date: Date, label: String, id: UUID = UUID()) {
+        self.vehicle = vehicle
+        self.day = Self.day(for: date)
+        self.label = label
+        self.eventID = id
+    }
+
+    // Keep a calendar date stable across travel and daylight-saving changes.
+    static func day(for date: Date) -> Int {
+        let parts = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: date)
+        return parts.year! * 10_000 + parts.month! * 100 + parts.day!
+    }
+
+    static func date(for day: Int) -> Date? {
+        guard (10101...99991231).contains(day) else { return nil }
+        let parts = DateComponents(year: day / 10_000, month: day / 100 % 100, day: day % 100)
+        guard let date = Calendar(identifier: .gregorian).date(from: parts), Self.day(for: date) == day else { return nil }
+        return date
+    }
+
+    static func migrateLegacyMarkers(in context: ModelContext) throws {
+        let labeled = try context.fetch(FetchDescriptor<FillUp>(predicate: #Predicate { $0.markerLabel != nil }))
+        for tank in labeled {
+            guard let date = tank.date, let vehicle = tank.vehicle, let label = tank.markerLabel else { continue }
+            let id = tank.backupID ?? UUID()
+            tank.backupID = id
+            if try context.fetchCount(FetchDescriptor<VehicleEvent>(predicate: #Predicate { $0.eventID == id })) == 0 {
+                context.insert(VehicleEvent(vehicle: vehicle, date: date, label: label, id: id))
+            }
+            tank.markerLabel = nil
+        }
+        if context.hasChanges { try context.save() }
     }
 }

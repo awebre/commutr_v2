@@ -6,7 +6,14 @@ struct VehicleChartsView: View {
     @Query private var fillUps: [FillUp]
 
     @State private var range = HistoryRange.threeMonths
-    @State private var editingMarker: FillUp?
+    let vehicle: Vehicle
+    @Query private var events: [VehicleEvent]
+    private struct MarkerEditor: Identifiable {
+        let id = UUID()
+        let date: Date
+        var event: VehicleEvent?
+    }
+    @State private var editingMarker: MarkerEditor?
     @State private var selections: [Metric: ObjectIdentifier] = [:]
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var scale = VerticalScale.fit
@@ -28,7 +35,9 @@ struct VehicleChartsView: View {
         case fit = "Fit readings", zero = "Start at zero"
     }
 
-    private var end: Date { fillUps.last?.date ?? .now }
+    private var end: Date {
+        [fillUps.last?.date, events.first.flatMap { VehicleEvent.date(for: $0.day) }].compactMap { $0 }.max() ?? .now
+    }
     private var start: Date? { range.months.flatMap { Calendar.current.date(byAdding: .month, value: -$0, to: end) } }
     private var history: [FillUp] {
         let cutoff = start ?? .distantPast
@@ -37,13 +46,44 @@ struct VehicleChartsView: View {
 
     @Binding var target: Metric?
 
-    init(vehicleID: Vehicle.ID, target: Binding<Metric?>) {
+    init(vehicle: Vehicle, target: Binding<Metric?>) {
+        self.vehicle = vehicle
+        let vehicleID = vehicle.id
+        _events = Query(filter: #Predicate<VehicleEvent> { $0.vehicle?.persistentModelID == vehicleID },
+                        sort: [SortDescriptor(\.day, order: .reverse), SortDescriptor(\.label)])
         _target = target
         _fillUps = Query(filter: #Predicate<FillUp> { $0.vehicle?.persistentModelID == vehicleID },
                          sort: [SortDescriptor(\.date)])
     }
 
     var body: some View {
+        charts
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        Button("Add marker", systemImage: "flag.badge.plus") { editingMarker = MarkerEditor(date: .now) }
+                        if !events.isEmpty {
+                            Section("Vehicle markers") {
+                                ForEach(events) { event in
+                                    if let date = VehicleEvent.date(for: event.day) {
+                                        Button(event.label + " · " + date.formatted(date: .abbreviated, time: .omitted)) {
+                                            editingMarker = MarkerEditor(date: date, event: event)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } label: {
+                        Label("Markers", systemImage: "flag")
+                    }
+                }
+            }
+            .sheet(item: $editingMarker) { editor in
+                ChartMarkerView(vehicle: vehicle, event: editor.event, date: editor.date, history: fillUps)
+            }
+    }
+
+    @ViewBuilder private var charts: some View {
         if fillUps.isEmpty {
             ContentUnavailableView("No fill-ups yet", systemImage: "chart.xyaxis.line",
                                    description: Text("Add a fill-up on Home to see this vehicle’s charts."))
@@ -73,9 +113,6 @@ struct VehicleChartsView: View {
                 }
             }
             .background(Color(.systemGroupedBackground))
-            .sheet(item: $editingMarker) { fillUp in
-                ChartMarkerView(fillUp: fillUp, history: fillUps)
-            }
         }
     }
 
@@ -85,7 +122,10 @@ struct VehicleChartsView: View {
             return Reading(fillUp: fillUp, date: date, value: value)
         }
 
-        let marked = history.filter { $0.markerLabel != nil }
+        let marked = events.filter { event in
+            guard let date = VehicleEvent.date(for: event.day) else { return false }
+            return date >= (start ?? .distantPast) && date <= end
+        }
         return VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text(metric.rawValue).font(.headline)
@@ -98,6 +138,7 @@ struct VehicleChartsView: View {
                 .accessibilityIdentifier("compare-years-\(metric.rawValue)")
             }
             if let reading = points.first(where: { $0.id == selections[metric] }) ?? points.last {
+                let selectedEvent = marked.first { $0.day == VehicleEvent.day(for: reading.date) }
                 let domain = verticalDomain(points)
                 let fraction = (reading.value - domain.lowerBound) / (domain.upperBound - domain.lowerBound)
                 HStack(spacing: 8) {
@@ -127,12 +168,12 @@ struct VehicleChartsView: View {
                     }
                 }
                 Chart {
-                    ForEach(marked, id: \.viewID) { fillUp in
-                        if let date = fillUp.date, let label = fillUp.markerLabel {
+                    ForEach(marked) { event in
+                        if let date = VehicleEvent.date(for: event.day) {
                             RuleMark(x: .value("Marker", date))
                                 .foregroundStyle(.secondary)
                                 .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
-                                .accessibilityLabel(label)
+                                .accessibilityLabel(event.label)
                         }
                     }
                     ForEach(points) { point in
@@ -156,19 +197,15 @@ struct VehicleChartsView: View {
                                 return hypot(x - local.x, y - local.y)
                             }
                             let closest = points.min { distance($0) < distance($1) }
-                            let nearbyMarkers = marked.filter { fill in
-                                guard let date = fill.date, let x = proxy.position(forX: date) else { return false }
+                            let nearbyMarkers = marked.filter { event in
+                                guard let date = VehicleEvent.date(for: event.day), let x = proxy.position(forX: date) else { return false }
                                 return abs(x - local.x) <= 8
                             }
-                            if held, let closest {
-                                selections[metric] = closest.id
-                                editingMarker = closest.fillUp
-                            } else if let closest, distance(closest) <= 12 {
-                                selections[metric] = closest.id
-                                if closest.fillUp.markerLabel != nil { editingMarker = closest.fillUp }
-                            } else if nearbyMarkers.count == 1, let marker = nearbyMarkers.first {
-                                selections[metric] = marker.viewID
-                                editingMarker = marker
+                            if !held, let marker = nearbyMarkers.first, let date = VehicleEvent.date(for: marker.day) {
+                                editingMarker = MarkerEditor(date: date, event: marker)
+                            } else if held, let date: Date = proxy.value(atX: local.x) {
+                                let day = closest.flatMap { distance($0) <= 12 ? $0.date : nil } ?? date
+                                editingMarker = MarkerEditor(date: day)
                             } else {
                                 selections[metric] = closest?.id
                             }
@@ -177,14 +214,14 @@ struct VehicleChartsView: View {
                     .accessibilityHidden(true)
                 }
                 .chartYScale(domain: domain)
-                .chartXScale(domain: (start ?? min(points[0].date, end.addingTimeInterval(-86400)))...end)
+                .chartXScale(domain: (start ?? min(points[0].date, marked.last.flatMap { VehicleEvent.date(for: $0.day) } ?? end, end.addingTimeInterval(-86400)))...end)
                 .chartYAxis { AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) }
                 .chartXAxis { AxisMarks(values: .automatic(desiredCount: 4)) }
                 .frame(height: 150)
                 Button {
-                    editingMarker = reading.fillUp
+                    editingMarker = MarkerEditor(date: reading.date, event: selectedEvent)
                 } label: {
-                    Label(reading.fillUp.markerLabel ?? "Add marker", systemImage: reading.fillUp.markerLabel == nil ? "flag" : "flag.fill")
+                    Label(selectedEvent?.label ?? "Add marker", systemImage: selectedEvent?.label == nil ? "flag" : "flag.fill")
                 }
                 .font(.subheadline)
                 .accessibilityIdentifier("marker-\(metric.rawValue)")

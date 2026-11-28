@@ -8,10 +8,12 @@ struct BackupProblem: LocalizedError {
 
 struct VehicleBackup: Codable {
     let format: String
-    let version: Int
+    private(set) var version: Int
     let created: Date
     let vehicles: [Car]
-    let fillUps: [Tank]
+    private(set) var fillUps: [Tank]
+    private var events: [Event]?
+    var markers: [Event] { events ?? [] }
     let drafts: [Draft]
 
     struct Car: Codable, Equatable, Identifiable {
@@ -31,6 +33,30 @@ struct VehicleBackup: Codable {
         let values: FillUp.Values
     }
 
+    struct Event: Codable, Equatable, Identifiable {
+        let id, vehicle: UUID
+        let day: Int
+        let label: String
+    }
+
+    func convertingLegacyMarkers() throws -> Self {
+        try validate()
+        guard version == 1 else { return self }
+        var copy = self
+        copy.version = 2
+        var migrated: [Event] = []
+        copy.fillUps = fillUps.map { tank in
+            var values = tank.values
+            if let label = values.markerLabel, let date = values.date {
+                migrated.append(Event(id: tank.id, vehicle: tank.vehicle, day: VehicleEvent.day(for: date), label: label))
+                values.markerLabel = nil
+            }
+            return Tank(id: tank.id, vehicle: tank.vehicle, values: values)
+        }
+        copy.events = migrated
+        return copy
+    }
+
     struct Draft: Codable, Equatable {
         let vehicle: UUID
         let updated: Date
@@ -42,11 +68,13 @@ struct VehicleBackup: Codable {
     fileprivate var draftsByVehicle: [UUID: Draft] { Dictionary(uniqueKeysWithValues: drafts.map { ($0.vehicle, $0) }) }
 
     func validate() throws {
-        guard format == "Daily Commutr", version == 1 else {
+        guard format == "Daily Commutr", (version == 1 || version == 2), version == 1 || events != nil else {
             throw BackupProblem("This backup format is unsupported.")
         }
         let owners = Set(vehicles.map(\.id))
         guard owners.count == vehicles.count, Set(fillUps.map(\.id)).count == fillUps.count,
+              Set(markers.map(\.id)).count == markers.count,
+              markers.allSatisfy({ owners.contains($0.vehicle) && VehicleEvent.date(for: $0.day) != nil }),
               Set(drafts.map(\.vehicle)).count == drafts.count,
               fillUps.allSatisfy({ owners.contains($0.vehicle) }),
               drafts.allSatisfy({ owners.contains($0.vehicle) }) else {
@@ -59,7 +87,7 @@ struct VehicleBackup: Codable {
         let tanks = try context.fetch(FetchDescriptor<FillUp>(predicate: #Predicate { $0.backupID == nil }))
         for vehicle in vehicles { vehicle.backupID = UUID() }
         for tank in tanks { tank.backupID = UUID() }
-        if context.hasChanges { try context.save() }
+        try VehicleEvent.migrateLegacyMarkers(in: context)
     }
 
     init(context: ModelContext, defaults: UserDefaults = .standard) throws {
@@ -67,7 +95,11 @@ struct VehicleBackup: Codable {
         let cars = try context.fetch(FetchDescriptor<Vehicle>())
         let entries = try context.fetch(FetchDescriptor<FillUp>())
         format = "Daily Commutr"
-        version = 1
+        version = 2
+        events = try context.fetch(FetchDescriptor<VehicleEvent>()).map { event in
+            guard let owner = event.vehicle?.backupID else { throw BackupProblem("A marker is missing its vehicle. Try again after sync.") }
+            return Event(id: event.eventID, vehicle: owner, day: event.day, label: event.label)
+        }.sorted { $0.id.uuidString < $1.id.uuidString }
         created = .now
         vehicles = try cars.map { car in
             guard let id = car.backupID else { throw BackupProblem("Missing vehicle identifier.") }
@@ -98,7 +130,7 @@ extension FillUpDraft {
 }
 
 struct RestorePreview {
-    enum Key: Hashable { case car(UUID), tank(UUID), draft(UUID) }
+    enum Key: Hashable { case car(UUID), tank(UUID), draft(UUID), marker(UUID) }
     enum Status: String { case missing = "Missing", identical = "Identical", conflict = "Different", possible = "Possible match" }
     struct Row: Identifiable, Equatable {
         let id: Key
@@ -115,7 +147,7 @@ struct RestorePreview {
     let existingVehicles: Set<UUID>
 
     init(backup: VehicleBackup, local: VehicleBackup) throws {
-        try backup.validate()
+        let backup = try backup.convertingLegacyMarkers()
         try local.validate()
         self.backup = backup
         self.local = local
@@ -165,6 +197,17 @@ struct RestorePreview {
                                   return [owner, Self.detail(other.values)].compactMap { $0 }.joined(separator: " · ")
                               }))
         }
+        let markers = Dictionary(uniqueKeysWithValues: local.markers.map { ($0.id, $0) })
+        for event in backup.markers {
+            let existing = markers[event.id]
+            func detail(_ item: VehicleBackup.Event) -> String {
+                [VehicleEvent.date(for: item.day)?.formatted(date: .abbreviated, time: .omitted), item.label]
+                    .compactMap { $0 }.joined(separator: " · ")
+            }
+            result.append(Row(id: .marker(event.id), vehicle: event.vehicle, title: "Chart marker",
+                              status: Self.status(existing, event, candidate: false),
+                              incoming: detail(event), current: existing.map(detail)))
+        }
         for draft in backup.drafts {
             let existing = drafts[draft.vehicle]
             result.append(Row(id: .draft(draft.vehicle), vehicle: draft.vehicle, title: "Fill-up draft",
@@ -211,7 +254,7 @@ struct RestorePreview {
         let now = try VehicleBackup(context: context, defaults: defaults)
         // Compare complete records, including fields omitted from formatted summaries.
         guard local.vehiclesByID == now.vehiclesByID, local.tanksByID == now.tanksByID,
-              local.draftsByVehicle == now.draftsByVehicle else {
+              local.markers == now.markers, local.draftsByVehicle == now.draftsByVehicle else {
             throw BackupProblem("Local data changed. Reopen the backup to review the latest values.")
         }
         let chosen = Set(rows.filter { selection.contains($0.id) && canSelect($0, selection: selection) }.map(\.id))
@@ -240,6 +283,19 @@ struct RestorePreview {
                 let tank = try item.values.makeFillUp(for: vehicle, in: context)
                 tank.backupID = item.id
                 context.insert(tank)
+            }
+        }
+        let events = Dictionary(uniqueKeysWithValues: try context.fetch(FetchDescriptor<VehicleEvent>()).map { ($0.eventID, $0) })
+        for item in backup.markers where chosen.contains(.marker(item.id)) {
+            guard let vehicle = cars[item.vehicle], let date = VehicleEvent.date(for: item.day) else {
+                throw BackupProblem("Missing marker date or vehicle.")
+            }
+            if let event = events[item.id] {
+                event.day = item.day
+                event.label = item.label
+                event.vehicle = vehicle
+            } else {
+                context.insert(VehicleEvent(vehicle: vehicle, date: date, label: item.label, id: item.id))
             }
         }
         try context.save()

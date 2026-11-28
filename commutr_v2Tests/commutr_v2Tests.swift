@@ -440,7 +440,7 @@ final class ChartMarkerTests: XCTestCase {
     func testComparisonUsesNearestTanksAndExcludesMarkedReading() {
         let date = Date(timeIntervalSince1970: 1_000)
         func tank(_ offset: Int, _ miles: Decimal?, _ gallons: Decimal) -> FillUp {
-            FillUp(date: date.addingTimeInterval(Double(offset)), distance: miles, distanceUnit: .miles,
+            FillUp(date: date.addingTimeInterval(Double(offset) * 86_400), distance: miles, distanceUnit: .miles,
                    fuelAmount: gallons, fuelUnit: .gallons, pricePerFuelAmount: 3, priceUnit: .dollars, notes: nil)
         }
         let history = [tank(-6, 999, 1), tank(-5, nil, 2), tank(-4, 30, 1), tank(-3, 60, 3),
@@ -454,18 +454,20 @@ final class ChartMarkerTests: XCTestCase {
         XCTAssertNil(MarkerComparison.Sample(comparison.after, metric: .economy).value)
     }
 
-    func testBuild13MigrationAndMarkerBackup() throws {
+    func testBuild14MarkerBecomesIndependentEventAndRestoresOnce() throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
         let url = folder.appendingPathComponent("markers.store")
         let id = UUID()
         try autoreleasepool {
-            let schema = Schema(versionedSchema: VehicleSchemaV6.self)
+            let schema = Schema(versionedSchema: VehicleSchemaV7.self)
             let db = try ModelContainer(for: schema, configurations: [ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)])
-            let car = VehicleSchemaV6.Vehicle()
+            let car = VehicleSchemaV7.Vehicle()
             car.backupID = UUID()
-            let tank = VehicleSchemaV6.FillUp()
+            let tank = VehicleSchemaV7.FillUp()
+            tank.date = VehicleEvent.date(for: 20261015)
+            tank.markerLabel = "New tires"
             tank.backupID = id
             tank.notes = "Original note"
             tank.vehicle = car
@@ -479,17 +481,39 @@ final class ChartMarkerTests: XCTestCase {
         ])
         let tank = try XCTUnwrap(db.mainContext.fetch(FetchDescriptor<FillUp>()).first)
         XCTAssertEqual(tank.backupID, id)
+        try VehicleBackup.assignMissingIDs(in: db.mainContext)
         XCTAssertNil(tank.markerLabel)
-        tank.markerLabel = "New tires"
+        let event = try XCTUnwrap(db.mainContext.fetch(FetchDescriptor<VehicleEvent>()).first)
+        XCTAssertEqual(event.eventID, id)
+        XCTAssertEqual(event.day, 20261015)
+        let current = try VehicleBackup(context: db.mainContext)
+        var oldJSON = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(current)) as? [String: Any])
+        oldJSON["version"] = 1
+        oldJSON.removeValue(forKey: "events")
+        var tanks = try XCTUnwrap(oldJSON["fillUps"] as? [[String: Any]])
+        var values = try XCTUnwrap(tanks[0]["values"] as? [String: Any])
+        values["markerLabel"] = "New tires"
+        tanks[0]["values"] = values
+        oldJSON["fillUps"] = tanks
+        let old = try JSONDecoder().decode(VehicleBackup.self, from: JSONSerialization.data(withJSONObject: oldJSON))
+        let oldPreview = try RestorePreview(backup: old, local: current)
+        XCTAssertTrue(oldPreview.rows.allSatisfy { $0.status == .identical })
+
+        event.day = 20261012
+        let car = try XCTUnwrap(tank.vehicle)
+        db.mainContext.delete(tank)
+        db.mainContext.insert(VehicleEvent(vehicle: car, date: try XCTUnwrap(VehicleEvent.date(for: 20261012)), label: "Route change"))
         let backup = try JSONDecoder().decode(VehicleBackup.self, from: JSONEncoder().encode(VehicleBackup(context: db.mainContext)))
-        XCTAssertEqual(backup.fillUps.first?.values.markerLabel, "New tires")
-        tank.markerLabel = nil
+        XCTAssertEqual(backup.markers.count, 2)
+        XCTAssertTrue(backup.fillUps.isEmpty)
+        db.mainContext.delete(event)
         try db.mainContext.save()
         let preview = try RestorePreview(backup: backup, local: VehicleBackup(context: db.mainContext))
-        XCTAssertEqual(preview.rows.first { $0.id == .tank(id) }?.status, .conflict)
-        try preview.restore(selection: [.tank(id)], container: db)
-        let restored = try XCTUnwrap(ModelContext(db).fetch(FetchDescriptor<FillUp>()).first)
-        XCTAssertEqual(restored.markerLabel, "New tires")
-        XCTAssertEqual(restored.notes, "Original note")
+        XCTAssertEqual(preview.defaultSelection, [.marker(id)])
+        try preview.restore(selection: preview.defaultSelection, container: db)
+        let restored = try VehicleBackup(context: ModelContext(db))
+        XCTAssertEqual(restored.markers, backup.markers)
+        XCTAssertTrue(try RestorePreview(backup: backup, local: restored).defaultSelection.isEmpty)
+        XCTAssertEqual(restored.markers.first { $0.id == id }?.day, 20261012)
     }
 }
