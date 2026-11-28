@@ -72,18 +72,37 @@ final class Vehicle : Identifiable {
     }
 }
 
+enum MarkerIcon: String, CaseIterable {
+    case flag, wheel, service, route, leaf
+
+    var symbol: String {
+        switch self {
+        case .flag: "flag"
+        case .wheel: "tire"
+        case .service: "wrench.adjustable"
+        case .route: "point.topleft.down.to.point.bottomright.curvepath"
+        case .leaf: "leaf"
+        }
+    }
+
+    init(stored: String?) { self = stored.flatMap(Self.init(rawValue:)) ?? .flag }
+}
+
 @Model
 final class VehicleEvent {
+    var iconName: String?
+    var icon: MarkerIcon { MarkerIcon(stored: iconName) }
     var eventID: UUID = UUID()
     var day: Int = 0
     var label: String = ""
     var vehicle: Vehicle?
 
-    init(vehicle: Vehicle, date: Date, label: String, id: UUID = UUID()) {
+    init(vehicle: Vehicle, date: Date, label: String, id: UUID = UUID(), iconName: String? = nil) {
         self.vehicle = vehicle
         self.day = Self.day(for: date)
         self.label = label
         self.eventID = id
+        self.iconName = iconName
     }
 
     // Keep a calendar date stable across travel and daylight-saving changes.

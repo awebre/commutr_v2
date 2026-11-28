@@ -37,6 +37,7 @@ struct VehicleBackup: Codable {
         let id, vehicle: UUID
         let day: Int
         let label: String
+        var iconName: String?
     }
 
     func convertingLegacyMarkers() throws -> Self {
@@ -98,7 +99,7 @@ struct VehicleBackup: Codable {
         version = 2
         events = try context.fetch(FetchDescriptor<VehicleEvent>()).map { event in
             guard let owner = event.vehicle?.backupID else { throw BackupProblem("A marker is missing its vehicle. Try again after sync.") }
-            return Event(id: event.eventID, vehicle: owner, day: event.day, label: event.label)
+            return Event(id: event.eventID, vehicle: owner, day: event.day, label: event.label, iconName: event.iconName)
         }.sorted { $0.id.uuidString < $1.id.uuidString }
         created = .now
         vehicles = try cars.map { car in
@@ -201,7 +202,7 @@ struct RestorePreview {
         for event in backup.markers {
             let existing = markers[event.id]
             func detail(_ item: VehicleBackup.Event) -> String {
-                [VehicleEvent.date(for: item.day)?.formatted(date: .abbreviated, time: .omitted), item.label]
+                [VehicleEvent.date(for: item.day)?.formatted(date: .abbreviated, time: .omitted), item.label, item.iconName?.capitalized]
                     .compactMap { $0 }.joined(separator: " · ")
             }
             result.append(Row(id: .marker(event.id), vehicle: event.vehicle, title: "Chart marker",
@@ -291,11 +292,12 @@ struct RestorePreview {
                 throw BackupProblem("Missing marker date or vehicle.")
             }
             if let event = events[item.id] {
+                event.iconName = item.iconName
                 event.day = item.day
                 event.label = item.label
                 event.vehicle = vehicle
             } else {
-                context.insert(VehicleEvent(vehicle: vehicle, date: date, label: item.label, id: item.id))
+                context.insert(VehicleEvent(vehicle: vehicle, date: date, label: item.label, id: item.id, iconName: item.iconName))
             }
         }
         try context.save()

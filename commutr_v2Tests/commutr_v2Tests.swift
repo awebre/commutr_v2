@@ -454,6 +454,21 @@ final class ChartMarkerTests: XCTestCase {
         XCTAssertNil(MarkerComparison.Sample(comparison.after, metric: .economy).value)
     }
 
+    func testMarkerPillsShareADayAndStaggerNearbyDates() throws {
+        let vehicle = Vehicle(make: nil, model: nil, year: nil, isPrimary: nil)
+        let groups = try [20261101, 20261102, 20261128].map { day in
+            let date = try XCTUnwrap(VehicleEvent.date(for: day))
+            let labels = day == 20261101 ? ["New tires", "Service"] : ["Route change"]
+            let events = labels.map { VehicleEvent(vehicle: vehicle, date: date, label: $0) }
+            return try XCTUnwrap(MarkerGroup(events, fontSize: 12))
+        }
+        XCTAssertEqual(groups.first?.title, "2 markers")
+        let positions: [Int: CGFloat] = [20261101: 50, 20261102: 55, 20261128: 260]
+        let placed = MarkerGroup.placements(groups) { positions[VehicleEvent.day(for: $0)] }
+        XCTAssertEqual(placed.map(\.row), [0, 1, 0])
+        XCTAssertEqual(placed.map(\.x), [50, 55, 260])
+    }
+
     func testBuild14MarkerBecomesIndependentEventAndRestoresOnce() throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -499,6 +514,8 @@ final class ChartMarkerTests: XCTestCase {
         let oldPreview = try RestorePreview(backup: old, local: current)
         XCTAssertTrue(oldPreview.rows.allSatisfy { $0.status == .identical })
 
+        XCTAssertEqual(event.icon, .flag)
+        event.iconName = MarkerIcon.wheel.rawValue
         event.day = 20261012
         let car = try XCTUnwrap(tank.vehicle)
         db.mainContext.delete(tank)
@@ -515,5 +532,6 @@ final class ChartMarkerTests: XCTestCase {
         XCTAssertEqual(restored.markers, backup.markers)
         XCTAssertTrue(try RestorePreview(backup: backup, local: restored).defaultSelection.isEmpty)
         XCTAssertEqual(restored.markers.first { $0.id == id }?.day, 20261012)
+        XCTAssertEqual(restored.markers.first { $0.id == id }?.iconName, "wheel")
     }
 }

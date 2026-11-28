@@ -36,6 +36,8 @@ struct ChartMarkerView: View {
     let event: VehicleEvent?
     let history: [FillUp]
     @State private var original: String?
+    @State private var icon: MarkerIcon
+    @State private var originalIcon: String?
     @State private var originalDay: Int?
     @State private var date: Date
     @State private var label: String
@@ -47,6 +49,8 @@ struct ChartMarkerView: View {
     init(vehicle: Vehicle, event: VehicleEvent?, date: Date, history: [FillUp]) {
         self.vehicle = vehicle
         self.event = event
+        _icon = State(initialValue: event?.icon ?? .flag)
+        _originalIcon = State(initialValue: event?.iconName)
         _originalDay = State(initialValue: event?.day)
         _date = State(initialValue: date)
         self.history = history
@@ -63,6 +67,14 @@ struct ChartMarkerView: View {
                     TextField("New tires, route change…", text: $label)
                         .accessibilityLabel("Marker label")
                     DatePicker("Event date", selection: $date, displayedComponents: .date)
+                    Picker("Marker icon", selection: $icon) {
+                        ForEach(MarkerIcon.allCases, id: \.self) { choice in
+                            Image(systemName: choice.symbol)
+                                .accessibilityLabel(choice.rawValue.capitalized)
+                                .tag(choice)
+                        }
+                    }
+                    .pickerStyle(.segmented)
                 }
                 let comparison = MarkerComparison(history: history, date: date)
                 Section {
@@ -90,7 +102,7 @@ struct ChartMarkerView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") { save(trimmed) }.disabled(trimmed.isEmpty || (trimmed == original && VehicleEvent.day(for: date) == originalDay))
+                    Button("Save") { save(trimmed) }.disabled(trimmed.isEmpty || (trimmed == original && VehicleEvent.day(for: date) == originalDay && icon == MarkerIcon(stored: originalIcon)))
                 }
             }
             .alert("Couldn’t update marker", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
@@ -117,7 +129,7 @@ struct ChartMarkerView: View {
             return
         }
         if let event, event.modelContext !== context || event.isDeleted || event.vehicle !== vehicle ||
-            event.label != original || event.day != originalDay {
+            event.label != original || event.day != originalDay || event.iconName != originalIcon {
             error = "This marker changed. Reopen it to see the latest values."
             return
         }
@@ -129,13 +141,14 @@ struct ChartMarkerView: View {
         }
         if let event {
             if let value {
+                if icon != event.icon { event.iconName = icon == .flag ? nil : icon.rawValue }
                 event.label = value
                 event.day = VehicleEvent.day(for: date)
             } else {
                 context.delete(event)
             }
         } else if let value {
-            context.insert(VehicleEvent(vehicle: vehicle, date: date, label: value))
+            context.insert(VehicleEvent(vehicle: vehicle, date: date, label: value, iconName: icon == .flag ? nil : icon.rawValue))
         }
         do {
             try context.save()
@@ -177,4 +190,94 @@ struct ChartPointGesture: UIViewRepresentable {
     }
 
     func updateUIView(_ view: UIView, context: Context) { context.coordinator.select = select }
+}
+
+struct MarkerGroup {
+    let day: Int
+    let date: Date
+    let events: [VehicleEvent]
+    let title: String
+    let width: CGFloat
+
+    init?(_ events: [VehicleEvent], fontSize: CGFloat) {
+        guard let first = events.first, let date = VehicleEvent.date(for: first.day) else { return nil }
+        self.day = first.day
+        self.date = date
+        self.events = events
+        title = events.count == 1 ? first.label : "\(events.count) markers"
+        let font = UIFont.systemFont(ofSize: fontSize, weight: .semibold)
+        let textWidth = (title as NSString).size(withAttributes: [.font: font]).width
+        width = min(148, ceil(textWidth) + fontSize + 30)
+    }
+
+    struct Placement {
+        let group: MarkerGroup
+        let x: CGFloat
+        let row: Int
+    }
+
+    // Dates arrive in plot order. Move overlapping labels into the next free row.
+    static func placements(_ groups: [Self], position: (Date) -> CGFloat?) -> [Placement] {
+        var ends: [CGFloat] = []
+        return groups.compactMap { group in
+            guard let x = position(group.date) else { return nil }
+            let left = x - group.width / 2
+            let right = x + group.width / 2
+            let row = ends.firstIndex { $0 + 6 <= left } ?? ends.count
+            if row == ends.count { ends.append(right) } else { ends[row] = right }
+            return Placement(group: group, x: x, row: row)
+        }
+    }
+}
+
+struct MarkerPill: View {
+    let group: MarkerGroup
+    let fontSize: CGFloat
+    let hitHeight: CGFloat
+    let metric: VehicleChartsView.Metric
+    let open: (VehicleEvent) -> Void
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    var body: some View {
+        Group {
+            if group.events.count == 1, let event = group.events.first {
+                Button { open(event) } label: { label }
+            } else {
+                Menu {
+                    ForEach(group.events) { event in
+                        Button(event.label, systemImage: event.icon.symbol) { open(event) }
+                    }
+                } label: { label }
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(group.title)
+        .accessibilityValue(group.date.formatted(date: .abbreviated, time: .omitted))
+        .accessibilityIdentifier("marker-pill-\(metric.rawValue)-\(group.day)")
+    }
+
+    private var label: some View {
+        let content = HStack(spacing: 5) {
+            Image(systemName: group.events.count == 1 ? group.events[0].icon.symbol : "flag.2.crossed")
+                .foregroundStyle(.teal)
+            Text(group.title).lineLimit(1)
+        }
+        .font(.system(size: fontSize, weight: .semibold))
+        .padding(.horizontal, 8)
+        .frame(width: group.width, height: fontSize + 16)
+        return pillBackground(content)
+            .frame(minWidth: 44, minHeight: hitHeight)
+            .contentShape(Rectangle())
+    }
+
+    @ViewBuilder private func pillBackground(_ content: some View) -> some View {
+        if reduceTransparency {
+            content.background(Color(.secondarySystemBackground), in: Capsule())
+        } else if #available(iOS 26.0, *) {
+            content.glassEffect(.regular.tint(.teal.opacity(0.09)).interactive(), in: Capsule())
+        } else {
+            content.background(.thinMaterial, in: Capsule())
+                .overlay { Capsule().strokeBorder(.teal.opacity(0.2)) }
+        }
+    }
 }

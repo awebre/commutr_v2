@@ -73,11 +73,21 @@ final class commutr_v2UITests: XCTestCase {
         let marker = app.buttons["marker-Fuel economy · MPG"]
         marker.tap()
         let markerLabel = app.textFields["Marker label"]
+        app.buttons["Wheel"].tap()
         markerLabel.tap()
         markerLabel.typeText("New tires")
         app.buttons["Save"].tap()
-        XCTAssertTrue(marker.wait(for: \.label, toEqual: "New tires", timeout: 5))
-        marker.tap()
+        let pill = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "marker-pill-Fuel economy")).firstMatch
+        XCTAssertTrue(pill.waitForExistence(timeout: 5))
+        XCTAssertEqual(pill.label, "New tires")
+        XCTAssertTrue(pill.isHittable)
+        XCTAssertTrue(app.frame.contains(pill.frame))
+        let capture = XCTAttachment(screenshot: app.screenshot())
+        capture.name = "Chart marker at the end of the range"
+        capture.lifetime = .keepAlways
+        add(capture)
+        pill.tap()
+        XCTAssertTrue(app.buttons["Wheel"].isSelected)
         XCTAssertTrue(app.staticTexts["Before and after"].exists || app.staticTexts["BEFORE AND AFTER"].exists)
         app.buttons["Remove marker"].tap()
         app.buttons["Remove"].tap()

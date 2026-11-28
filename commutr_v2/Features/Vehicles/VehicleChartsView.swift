@@ -14,6 +14,8 @@ struct VehicleChartsView: View {
         var event: VehicleEvent?
     }
     @State private var editingMarker: MarkerEditor?
+    @State private var markerRows: [Metric: Int] = [:]
+    @ScaledMetric(relativeTo: .caption) private var markerFontSize: CGFloat = 12
     @State private var selections: [Metric: ObjectIdentifier] = [:]
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var scale = VerticalScale.fit
@@ -126,6 +128,16 @@ struct VehicleChartsView: View {
             guard let date = VehicleEvent.date(for: event.day) else { return false }
             return date >= (start ?? .distantPast) && date <= end
         }
+        let firstDate = min(points.first?.date ?? end, marked.last.flatMap { VehicleEvent.date(for: $0.day) } ?? end,
+                            end.addingTimeInterval(-86400))
+        let dates = (start ?? firstDate)...end
+        let midpoint = dates.lowerBound.addingTimeInterval(end.timeIntervalSince(dates.lowerBound) / 2)
+        let groups = Dictionary(grouping: marked, by: \.day).values.compactMap { MarkerGroup($0, fontSize: markerFontSize) }
+            .sorted { $0.date < $1.date }
+        let leftInset = groups.filter { $0.date <= midpoint }.map(\.width).max().map { $0 / 2 + 3 } ?? 4
+        let rightInset = groups.filter { $0.date > midpoint }.map(\.width).max().map { $0 / 2 + 3 } ?? 4
+        let rowHeight = max(44, markerFontSize + 26)
+        let headerHeight = groups.isEmpty ? 0 : CGFloat(max(1, markerRows[metric] ?? 1)) * rowHeight
         return VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text(metric.rawValue).font(.headline)
@@ -168,14 +180,6 @@ struct VehicleChartsView: View {
                     }
                 }
                 Chart {
-                    ForEach(marked) { event in
-                        if let date = VehicleEvent.date(for: event.day) {
-                            RuleMark(x: .value("Marker", date))
-                                .foregroundStyle(.secondary)
-                                .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
-                                .accessibilityLabel(event.label)
-                        }
-                    }
                     ForEach(points) { point in
                         LineMark(x: .value("Date", point.date), y: .value(metric.unit, point.value))
                             .symbol(.circle)
@@ -187,44 +191,70 @@ struct VehicleChartsView: View {
                 .foregroundStyle(.teal)
                 .chartOverlay { proxy in
                     GeometryReader { geometry in
-                        ChartPointGesture { location, held in
-                            guard let frame = proxy.plotFrame else { return }
+                        if let frame = proxy.plotFrame {
                             let plot = geometry[frame]
-                            guard plot.insetBy(dx: -5, dy: -5).contains(location) else { return }
-                            let local = CGPoint(x: location.x - plot.minX, y: location.y - plot.minY)
-                            func distance(_ p: Reading) -> Double {
-                                guard let x = proxy.position(forX: p.date), let y = proxy.position(forY: p.value) else { return .infinity }
-                                return hypot(x - local.x, y - local.y)
+                            let pills = MarkerGroup.placements(groups) { date in
+                                proxy.position(forX: date).map { plot.minX + $0 }
                             }
-                            let closest = points.min { distance($0) < distance($1) }
-                            let nearbyMarkers = marked.filter { event in
-                                guard let date = VehicleEvent.date(for: event.day), let x = proxy.position(forX: date) else { return false }
-                                return abs(x - local.x) <= 8
+                            ZStack(alignment: .topLeading) {
+                                Canvas { canvas, _ in
+                                    for pill in pills {
+                                        let top = plot.minY + CGFloat(pill.row) * rowHeight + rowHeight / 2 + (markerFontSize + 16) / 2
+                                        var line = Path()
+                                        line.move(to: CGPoint(x: pill.x, y: top))
+                                        line.addLine(to: CGPoint(x: pill.x, y: plot.maxY))
+                                        canvas.stroke(line, with: .color(.teal.opacity(0.7)),
+                                                      style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [0.1, 4]))
+                                    }
+                                }
+                                .allowsHitTesting(false)
+                                .accessibilityHidden(true)
+                                ChartPointGesture { location, held in
+                                    guard plot.insetBy(dx: -5, dy: -5).contains(location) else { return }
+                                    let local = CGPoint(x: location.x - plot.minX, y: location.y - plot.minY)
+                                    func distance(_ p: Reading) -> Double {
+                                        guard let x = proxy.position(forX: p.date), let y = proxy.position(forY: p.value) else { return .infinity }
+                                        return hypot(x - local.x, y - local.y)
+                                    }
+                                    let closest = points.min { distance($0) < distance($1) }
+                                    let nearbyMarkers = marked.filter { event in
+                                        guard let date = VehicleEvent.date(for: event.day), let x = proxy.position(forX: date) else { return false }
+                                        return abs(x - local.x) <= 8
+                                    }
+                                    if !held, let marker = nearbyMarkers.first, let date = VehicleEvent.date(for: marker.day) {
+                                        editingMarker = MarkerEditor(date: date, event: marker)
+                                    } else if held, let date: Date = proxy.value(atX: local.x) {
+                                        let day = closest.flatMap { distance($0) <= 12 ? $0.date : nil } ?? date
+                                        editingMarker = MarkerEditor(date: day)
+                                    } else {
+                                        selections[metric] = closest?.id
+                                    }
+                                }
+                                .accessibilityHidden(true)
+                                ForEach(pills, id: \.group.day) { pill in
+                                    MarkerPill(group: pill.group, fontSize: markerFontSize, hitHeight: rowHeight,
+                                               metric: metric) { event in
+                                        editingMarker = MarkerEditor(date: pill.group.date, event: event)
+                                    }
+                                    .position(x: pill.x, y: plot.minY + (CGFloat(pill.row) + 0.5) * rowHeight)
+                                }
                             }
-                            if !held, let marker = nearbyMarkers.first, let date = VehicleEvent.date(for: marker.day) {
-                                editingMarker = MarkerEditor(date: date, event: marker)
-                            } else if held, let date: Date = proxy.value(atX: local.x) {
-                                let day = closest.flatMap { distance($0) <= 12 ? $0.date : nil } ?? date
-                                editingMarker = MarkerEditor(date: day)
-                            } else {
-                                selections[metric] = closest?.id
+                            .onChange(of: pills.map(\.row).max() ?? 0, initial: true) { _, lastRow in
+                                markerRows[metric] = lastRow + 1
                             }
                         }
                     }
-                    .accessibilityHidden(true)
                 }
-                .chartYScale(domain: domain)
-                .chartXScale(domain: (start ?? min(points[0].date, marked.last.flatMap { VehicleEvent.date(for: $0.day) } ?? end, end.addingTimeInterval(-86400)))...end)
+                .chartYScale(domain: domain, range: .plotDimension(startPadding: 2, endPadding: headerHeight + 2))
+                .chartXScale(domain: dates, range: .plotDimension(startPadding: leftInset, endPadding: rightInset))
                 .chartYAxis { AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) }
                 .chartXAxis { AxisMarks(values: .automatic(desiredCount: 4)) }
-                .frame(height: 150)
-                Button {
-                    editingMarker = MarkerEditor(date: reading.date, event: selectedEvent)
-                } label: {
-                    Label(selectedEvent?.label ?? "Add marker", systemImage: selectedEvent?.label == nil ? "flag" : "flag.fill")
+                .frame(height: 150 + headerHeight)
+                if selectedEvent == nil {
+                    Button("Add marker", systemImage: "flag") { editingMarker = MarkerEditor(date: reading.date) }
+                        .font(.subheadline)
+                        .accessibilityIdentifier("marker-\(metric.rawValue)")
                 }
-                .font(.subheadline)
-                .accessibilityIdentifier("marker-\(metric.rawValue)")
             } else {
                 Text("No readings available").foregroundStyle(.secondary)
             }
