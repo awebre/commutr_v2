@@ -71,7 +71,7 @@ struct StationPicker: View {
 }
 
 @MainActor
-final class NearbyStations: NSObject, ObservableObject, @preconcurrency CLLocationManagerDelegate {
+final class NearbyStations: ObservableObject {
     typealias Match = StationMatch.Candidate
 
     enum State {
@@ -79,15 +79,8 @@ final class NearbyStations: NSObject, ObservableObject, @preconcurrency CLLocati
     }
 
     @Published private(set) var state = State.idle
-    private let manager = CLLocationManager()
-    private var waitingForPermission = false
+    private let locator = PlaceLocation()
     private var search: Task<Void, Never>?
-
-    override init() {
-        super.init()
-        manager.delegate = self
-        manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
-    }
 
     private var captureTime: Date?
 
@@ -97,50 +90,32 @@ final class NearbyStations: NSObject, ObservableObject, @preconcurrency CLLocati
     }
 
     func findIfAuthorized() {
-        if [.authorizedAlways, .authorizedWhenInUse].contains(manager.authorizationStatus) { find() }
+        if locator.isAuthorized { find() }
     }
 
     func find() {
-        switch manager.authorizationStatus {
-        case .notDetermined:
-            state = .loading
-            waitingForPermission = true
-            manager.requestWhenInUseAuthorization()
-        case .authorizedAlways, .authorizedWhenInUse:
-            state = .loading
-            manager.requestLocation()
-        default:
-            state = .message("Location access is off. Enable it in Settings to find nearby stations.")
+        state = .loading
+        locator.request { [weak self] result in
+            guard let self else { return }
+            switch result {
+            case .failure(let error):
+                state = .message(error.localizedDescription)
+            case .success(let origin):
+                if let captureTime, (abs(origin.timestamp.timeIntervalSince(captureTime)) > 30 ||
+                    !(0...100).contains(origin.horizontalAccuracy)) {
+                    state = .message("No reliable capture location.")
+                    return
+                }
+                find(around: origin, radius: captureTime == nil ? 10_000 : 250)
+            }
         }
     }
 
     func stop() {
-        waitingForPermission = false
-        manager.stopUpdatingLocation()
+        locator.stop()
         search?.cancel()
         captureTime = nil
         state = .idle
-    }
-
-    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
-        guard waitingForPermission, manager.authorizationStatus != .notDetermined else { return }
-        waitingForPermission = false
-        find()
-    }
-
-    func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
-        guard case .loading = state else { return }
-        state = .message("Couldn’t get your location.")
-    }
-
-    func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        guard case .loading = state, let origin = locations.last else { return }
-        if let captureTime, (abs(origin.timestamp.timeIntervalSince(captureTime)) > 30 ||
-            !(0...100).contains(origin.horizontalAccuracy)) {
-            state = .message("No reliable capture location.")
-            return
-        }
-        find(around: origin, radius: captureTime == nil ? 10_000 : 250)
     }
 
     func find(around origin: CLLocation, radius: CLLocationDistance) {
@@ -172,5 +147,74 @@ final class NearbyStations: NSObject, ObservableObject, @preconcurrency CLLocati
                 state = .message("Couldn’t load nearby stations. Check your connection and try again.")
             }
         }
+    }
+}
+
+/// Requests one location only when a picker or capture flow needs it.
+@MainActor
+final class PlaceLocation: NSObject, ObservableObject, @preconcurrency CLLocationManagerDelegate {
+    enum Failure: LocalizedError {
+        case permission, unavailable
+
+        var errorDescription: String? {
+            switch self {
+            case .permission: "Location access is off. Enable it in Settings to search nearby."
+            case .unavailable: "Couldn’t get your location. Try again."
+            }
+        }
+    }
+
+    private let manager = CLLocationManager()
+    private var completion: ((Result<CLLocation, Failure>) -> Void)?
+    private var waitingForPermission = false
+
+    override init() {
+        super.init()
+        manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
+        manager.delegate = self
+    }
+
+    var isAuthorized: Bool {
+        [.authorizedAlways, .authorizedWhenInUse].contains(manager.authorizationStatus)
+    }
+
+    func request(_ completion: @escaping (Result<CLLocation, Failure>) -> Void) {
+        self.completion = completion
+        switch manager.authorizationStatus {
+        case .notDetermined:
+            waitingForPermission = true
+            manager.requestWhenInUseAuthorization()
+        case .authorizedAlways, .authorizedWhenInUse:
+            manager.requestLocation()
+        default:
+            finish(.failure(.permission))
+        }
+    }
+
+    func stop() {
+        completion = nil
+        waitingForPermission = false
+        manager.stopUpdatingLocation()
+    }
+
+    private func finish(_ result: Result<CLLocation, Failure>) {
+        let callback = completion
+        stop()
+        callback?(result)
+    }
+
+    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        guard waitingForPermission, manager.authorizationStatus != .notDetermined, let completion else { return }
+        waitingForPermission = false
+        request(completion)
+    }
+
+    func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+        finish(.failure(.unavailable))
+    }
+
+    func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+        guard let location = locations.last else { finish(.failure(.unavailable)); return }
+        finish(.success(location))
     }
 }

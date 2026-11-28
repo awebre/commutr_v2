@@ -218,7 +218,12 @@ struct ServiceVisitFields: View {
 
     var body: some View {
         Section("Visit details") {
-            TextField("Shop", text: $draft.shop)
+            NavigationLink {
+                ServiceShopPicker(selection: $draft.shop)
+            } label: {
+                LabeledContent("Shop", value: draft.shop.isEmpty ? "Choose shop" : draft.shop)
+            }
+            .accessibilityIdentifier("choose-service-shop")
             TextField("Odometer (mi)", text: $draft.odometer).keyboardType(.decimalPad)
             TextField("Visit notes", text: $draft.notes, axis: .vertical)
             Toggle("Show on charts", isOn: $draft.shown)

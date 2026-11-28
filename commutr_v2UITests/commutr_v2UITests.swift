@@ -165,9 +165,11 @@ final class commutr_v2UITests: XCTestCase {
         app.buttons["Import service sheets"].tap()
         XCTAssertTrue(app.buttons["Choose page photos"].waitForExistence(timeout: 5))
         app.buttons["Cancel"].tap()
-        let shop = app.textFields["Shop"]
+        app.buttons["choose-service-shop"].tap()
+        let shop = app.textFields["Shop name or city"]
         shop.tap()
         shop.typeText("Oak Street Auto")
+        app.buttons["Use “Oak Street Auto”"].tap()
         app.buttons["Save"].tap()
         let visit = app.buttons.containing(.staticText, identifier: "Oak Street Auto").firstMatch
         XCTAssertTrue(visit.waitForExistence(timeout: 5))
@@ -183,6 +185,10 @@ final class commutr_v2UITests: XCTestCase {
         app.switches["Show on charts"].coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(visit.exists)
+        app.buttons["Add service visit"].tap()
+        app.buttons["choose-service-shop"].tap()
+        app.buttons["Oak Street Auto"].tap()
+        XCTAssertTrue(app.buttons["choose-service-shop"].label.contains("Oak Street Auto"))
     }
 
     func testConvertSavedMarkerToServiceVisitAndHideIt() {
