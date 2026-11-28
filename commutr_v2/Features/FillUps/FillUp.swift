@@ -52,6 +52,7 @@ final class FillUp : Identifiable {
     var pricePerFuelAmount: Decimal?
     var priceUnit: PriceUnit?
     var notes: String?
+    var markerLabel: String?
     var linkedStation: Station?
     
     @Relationship(inverse: \Vehicle.fillUps)
@@ -100,6 +101,7 @@ extension FillUp {
         var pricePerFuelAmount: Decimal?
         var priceUnit: PriceUnit?
         var notes: String?
+        var markerLabel: String?
         var station: GasStation?
 
         func makeFillUp(for vehicle: Vehicle, in context: ModelContext) throws -> FillUp {
@@ -113,6 +115,7 @@ extension FillUp {
                 priceUnit: priceUnit,
                 notes: notes
             )
+            fillUp.markerLabel = markerLabel
             fillUp.linkedStation = try Station.resolve(station, in: context)
             fillUp.vehicle = vehicle
             return fillUp
@@ -130,6 +133,7 @@ extension FillUp {
                 pricePerFuelAmount: pricePerFuelAmount,
                 priceUnit: priceUnit,
                 notes: notes,
+                markerLabel: markerLabel,
                 station: linkedStation?.value
             )
         }
@@ -145,6 +149,7 @@ extension FillUp {
         pricePerFuelAmount = newValue.pricePerFuelAmount
         priceUnit = newValue.priceUnit
         linkedStation = resolved
+        markerLabel = newValue.markerLabel
         notes = newValue.notes
     }
 }

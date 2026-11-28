@@ -55,6 +55,19 @@ final class commutr_v2UITests: XCTestCase {
         tabs.buttons["Charts"].tap()
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "30 MPG")).firstMatch.waitForExistence(timeout: 5))
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "$3.000/gal")).firstMatch.exists)
+        let marker = app.buttons["marker-Fuel economy · MPG"]
+        marker.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0))
+            .withOffset(CGVector(dx: 65, dy: -70)).press(forDuration: 0.8)
+        let markerLabel = app.textFields["Marker label"]
+        markerLabel.tap()
+        markerLabel.typeText("New tires")
+        app.buttons["Save"].tap()
+        XCTAssertEqual(marker.label, "New tires")
+        marker.tap()
+        XCTAssertTrue(app.staticTexts["Before and after"].exists || app.staticTexts["BEFORE AND AFTER"].exists)
+        app.buttons["Remove marker"].tap()
+        app.buttons["Remove"].tap()
+        XCTAssertEqual(marker.label, "Add marker")
         let costComparison = app.buttons["compare-years-Cost per mile · ¢/mi"]
         for _ in 0..<5 {
             if costComparison.isHittable { break }

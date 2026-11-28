@@ -190,7 +190,8 @@ struct RestorePreview {
          values.distance.map { $0.formatted() + (values.distanceUnit == .kilometers ? " km" : " mi") },
          values.fuelAmount.map { $0.formatted() + (values.fuelUnit == .liters ? " L" : " gal") },
          values.pricePerFuelAmount.map { "$" + $0.formatted() + (values.fuelUnit == .liters ? "/L" : "/gal") },
-         values.station?.name, values.station?.address, values.notes].compactMap { $0 }.joined(separator: " · ")
+         values.station?.name, values.station?.address, values.notes,
+         values.markerLabel.map { "Marker: " + $0 }].compactMap { $0 }.joined(separator: " · ")
     }
 
     func canSelect(_ row: Row, selection: Set<Key>) -> Bool {

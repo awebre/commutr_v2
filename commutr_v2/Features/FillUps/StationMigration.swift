@@ -175,14 +175,59 @@ enum VehicleSchemaV5: VersionedSchema {
     }
 }
 
-enum CurrentVehicleSchema: VersionedSchema {
+enum VehicleSchemaV6: VersionedSchema {
     static let versionIdentifier = Schema.Version(6, 0, 0)
+    static var models: [any PersistentModel.Type] { [Vehicle.self, FillUp.self, Station.self] }
+
+    @Model final class Vehicle {
+        var backupID: UUID?
+        var make: String?
+        var model: String?
+        var year: String?
+        var isPrimary: Bool?
+        var archivedAt: Date?
+        @Relationship(deleteRule: .cascade) var fillUps: [FillUp]?
+        init() {}
+    }
+    @Model final class FillUp {
+        var backupID: UUID?
+        var date: Date?
+        var distance: Decimal?
+        var distanceUnit: DistanceUnit?
+        var fuelAmount: Decimal?
+        var fuelUnit: FuelUnit?
+        var pricePerFuelAmount: Decimal?
+        var priceUnit: PriceUnit?
+        var notes: String?
+
+        @Relationship(inverse: \Vehicle.fillUps)
+        var vehicle: Vehicle?
+        var linkedStation: Station?
+        init() {}
+    }
+    @Model final class Station {
+        var placeID: String = ""
+        var name: String = ""
+        var address: String = ""
+        @Relationship(deleteRule: .nullify, inverse: \FillUp.linkedStation)
+        var fillUps: [FillUp]?
+
+        init(_ value: GasStation) {
+            placeID = value.id
+            name = value.name
+            address = value.address
+        }
+    }
+}
+
+enum CurrentVehicleSchema: VersionedSchema {
+    static let versionIdentifier = Schema.Version(7, 0, 0)
     static var models: [any PersistentModel.Type] { [Vehicle.self, FillUp.self, Station.self] }
 }
 
 enum StationMigration: SchemaMigrationPlan {
     static var schemas: [any VersionedSchema.Type] {
-        [VehicleSchemaV1.self, VehicleSchemaV2.self, VehicleSchemaV3.self, VehicleSchemaV4.self, VehicleSchemaV5.self, CurrentVehicleSchema.self]
+        [VehicleSchemaV1.self, VehicleSchemaV2.self, VehicleSchemaV3.self, VehicleSchemaV4.self, VehicleSchemaV5.self, VehicleSchemaV6.self, CurrentVehicleSchema.self]
     }
 
     static var stages: [MigrationStage] {
@@ -203,7 +248,8 @@ enum StationMigration: SchemaMigrationPlan {
                 try context.save()
             },
             .lightweight(fromVersion: VehicleSchemaV4.self, toVersion: VehicleSchemaV5.self),
-            .lightweight(fromVersion: VehicleSchemaV5.self, toVersion: CurrentVehicleSchema.self)
+            .lightweight(fromVersion: VehicleSchemaV5.self, toVersion: VehicleSchemaV6.self),
+            .lightweight(fromVersion: VehicleSchemaV6.self, toVersion: CurrentVehicleSchema.self)
         ]
     }
 }

@@ -434,3 +434,62 @@ final class BackupRestoreTests: XCTestCase {
         XCTAssertThrowsError(try invalid.validate())
     }
 }
+
+@MainActor
+final class ChartMarkerTests: XCTestCase {
+    func testComparisonUsesNearestTanksAndExcludesMarkedReading() {
+        let date = Date(timeIntervalSince1970: 1_000)
+        func tank(_ offset: Int, _ miles: Decimal?, _ gallons: Decimal) -> FillUp {
+            FillUp(date: date.addingTimeInterval(Double(offset)), distance: miles, distanceUnit: .miles,
+                   fuelAmount: gallons, fuelUnit: .gallons, pricePerFuelAmount: 3, priceUnit: .dollars, notes: nil)
+        }
+        let history = [tank(-6, 999, 1), tank(-5, nil, 2), tank(-4, 30, 1), tank(-3, 60, 3),
+                       tank(-2, 30, 2), tank(-1, nil, 1), tank(0, 999, 2), tank(1, 80, 2), tank(2, 50, 1)]
+        let comparison = MarkerComparison(history: history.reversed(), date: date)
+        XCTAssertEqual(comparison.before.count, 5)
+        let mpg = MarkerComparison.Sample(comparison.before, metric: .economy)
+        XCTAssertEqual(mpg.count, 3)
+        XCTAssertEqual(mpg.value, 20)
+        XCTAssertEqual(MarkerComparison.Sample(comparison.before, metric: .cost).value, 15)
+        XCTAssertNil(MarkerComparison.Sample(comparison.after, metric: .economy).value)
+    }
+
+    func testBuild13MigrationAndMarkerBackup() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appendingPathComponent("markers.store")
+        let id = UUID()
+        try autoreleasepool {
+            let schema = Schema(versionedSchema: VehicleSchemaV6.self)
+            let db = try ModelContainer(for: schema, configurations: [ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)])
+            let car = VehicleSchemaV6.Vehicle()
+            car.backupID = UUID()
+            let tank = VehicleSchemaV6.FillUp()
+            tank.backupID = id
+            tank.notes = "Original note"
+            tank.vehicle = car
+            db.mainContext.insert(car)
+            db.mainContext.insert(tank)
+            try db.mainContext.save()
+        }
+        let schema = Schema(versionedSchema: CurrentVehicleSchema.self)
+        let db = try ModelContainer(for: schema, migrationPlan: StationMigration.self, configurations: [
+            ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
+        ])
+        let tank = try XCTUnwrap(db.mainContext.fetch(FetchDescriptor<FillUp>()).first)
+        XCTAssertEqual(tank.backupID, id)
+        XCTAssertNil(tank.markerLabel)
+        tank.markerLabel = "New tires"
+        let backup = try JSONDecoder().decode(VehicleBackup.self, from: JSONEncoder().encode(VehicleBackup(context: db.mainContext)))
+        XCTAssertEqual(backup.fillUps.first?.values.markerLabel, "New tires")
+        tank.markerLabel = nil
+        try db.mainContext.save()
+        let preview = try RestorePreview(backup: backup, local: VehicleBackup(context: db.mainContext))
+        XCTAssertEqual(preview.rows.first { $0.id == .tank(id) }?.status, .conflict)
+        try preview.restore(selection: [.tank(id)], container: db)
+        let restored = try XCTUnwrap(ModelContext(db).fetch(FetchDescriptor<FillUp>()).first)
+        XCTAssertEqual(restored.markerLabel, "New tires")
+        XCTAssertEqual(restored.notes, "Original note")
+    }
+}

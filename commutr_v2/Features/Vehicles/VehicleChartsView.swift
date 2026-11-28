@@ -6,6 +6,7 @@ struct VehicleChartsView: View {
     @Query private var fillUps: [FillUp]
 
     @State private var range = HistoryRange.threeMonths
+    @State private var editingMarker: FillUp?
     @State private var selections: [Metric: ObjectIdentifier] = [:]
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var scale = VerticalScale.fit
@@ -72,15 +73,19 @@ struct VehicleChartsView: View {
                 }
             }
             .background(Color(.systemGroupedBackground))
+            .sheet(item: $editingMarker) { fillUp in
+                ChartMarkerView(fillUp: fillUp, history: fillUps)
+            }
         }
     }
 
     private func card(for metric: Metric, history: [FillUp]) -> some View {
         let points = history.compactMap { fillUp -> Reading? in
             guard let date = fillUp.date, let value = metric.value(for: fillUp) else { return nil }
-            return Reading(id: fillUp.viewID, date: date, value: value)
+            return Reading(fillUp: fillUp, date: date, value: value)
         }
 
+        let marked = history.filter { $0.markerLabel != nil }
         return VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text(metric.rawValue).font(.headline)
@@ -121,28 +126,53 @@ struct VehicleChartsView: View {
                     @unknown default: break
                     }
                 }
-                Chart(points) { point in
-                    LineMark(x: .value("Date", point.date), y: .value(metric.unit, point.value))
-                        .symbol(.circle)
-                        .symbolSize(point.id == reading.id ? 65 : (points.count > 20 ? 8 : 20))
-                        .accessibilityLabel(point.date.formatted(date: .abbreviated, time: .omitted))
-                        .accessibilityValue(metric.formatted(point.value))
+                Chart {
+                    ForEach(marked, id: \.viewID) { fillUp in
+                        if let date = fillUp.date, let label = fillUp.markerLabel {
+                            RuleMark(x: .value("Marker", date))
+                                .foregroundStyle(.secondary)
+                                .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                                .accessibilityLabel(label)
+                        }
+                    }
+                    ForEach(points) { point in
+                        LineMark(x: .value("Date", point.date), y: .value(metric.unit, point.value))
+                            .symbol(.circle)
+                            .symbolSize(point.id == reading.id ? 65 : (points.count > 20 ? 8 : 20))
+                            .accessibilityLabel(point.date.formatted(date: .abbreviated, time: .omitted))
+                            .accessibilityValue(metric.formatted(point.value))
+                    }
                 }
                 .foregroundStyle(.teal)
                 .chartOverlay { proxy in
                     GeometryReader { geometry in
-                        Rectangle().fill(.clear).contentShape(Rectangle())
-                            .onTapGesture { location in
-                                guard let frame = proxy.plotFrame else { return }
-                                let plot = geometry[frame]
-                                guard plot.insetBy(dx: -5, dy: -5).contains(location) else { return }
-                                let local = CGPoint(x: location.x - plot.minX, y: location.y - plot.minY)
-                                func distance(_ p: Reading) -> Double {
-                                    guard let x = proxy.position(forX: p.date), let y = proxy.position(forY: p.value) else { return .infinity }
-                                    return hypot(x - local.x, y - local.y)
-                                }
-                                selections[metric] = points.min { distance($0) < distance($1) }?.id
+                        ChartPointGesture { location, held in
+                            guard let frame = proxy.plotFrame else { return }
+                            let plot = geometry[frame]
+                            guard plot.insetBy(dx: -5, dy: -5).contains(location) else { return }
+                            let local = CGPoint(x: location.x - plot.minX, y: location.y - plot.minY)
+                            func distance(_ p: Reading) -> Double {
+                                guard let x = proxy.position(forX: p.date), let y = proxy.position(forY: p.value) else { return .infinity }
+                                return hypot(x - local.x, y - local.y)
                             }
+                            let closest = points.min { distance($0) < distance($1) }
+                            let nearbyMarkers = marked.filter { fill in
+                                guard let date = fill.date, let x = proxy.position(forX: date) else { return false }
+                                return abs(x - local.x) <= 8
+                            }
+                            if held, let closest {
+                                selections[metric] = closest.id
+                                editingMarker = closest.fillUp
+                            } else if let closest, distance(closest) <= 12 {
+                                selections[metric] = closest.id
+                                if closest.fillUp.markerLabel != nil { editingMarker = closest.fillUp }
+                            } else if nearbyMarkers.count == 1, let marker = nearbyMarkers.first {
+                                selections[metric] = marker.viewID
+                                editingMarker = marker
+                            } else {
+                                selections[metric] = closest?.id
+                            }
+                        }
                     }
                     .accessibilityHidden(true)
                 }
@@ -151,6 +181,13 @@ struct VehicleChartsView: View {
                 .chartYAxis { AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) }
                 .chartXAxis { AxisMarks(values: .automatic(desiredCount: 4)) }
                 .frame(height: 150)
+                Button {
+                    editingMarker = reading.fillUp
+                } label: {
+                    Label(reading.fillUp.markerLabel ?? "Add marker", systemImage: reading.fillUp.markerLabel == nil ? "flag" : "flag.fill")
+                }
+                .font(.subheadline)
+                .accessibilityIdentifier("marker-\(metric.rawValue)")
             } else {
                 Text("No readings available").foregroundStyle(.secondary)
             }
@@ -170,7 +207,8 @@ struct VehicleChartsView: View {
     }
 
     private struct Reading: Identifiable {
-        let id: ObjectIdentifier
+        let fillUp: FillUp
+        var id: ObjectIdentifier { fillUp.viewID }
         let date: Date
         let value: Double
     }
