@@ -79,6 +79,9 @@ final class commutr_v2UITests: XCTestCase {
         search.tap()
         search.typeText("oil change")
         app.buttons["marker-icon-oilcan"].tap()
+        XCTAssertTrue(iconPicker.waitForExistence(timeout: 5))
+        XCTAssertEqual(iconPicker.value as? String, "Oil change")
+        XCTAssertLessThanOrEqual(iconPicker.frame.height, 72)
         markerLabel.tap()
         markerLabel.typeText("Oil change")
         app.buttons["Save"].tap()
@@ -92,9 +95,15 @@ final class commutr_v2UITests: XCTestCase {
         capture.lifetime = .keepAlways
         add(capture)
         pill.tap()
+        XCTAssertTrue(iconPicker.waitForExistence(timeout: 5))
+        XCTAssertLessThanOrEqual(iconPicker.frame.height, 72)
         iconPicker.tap()
         XCTAssertTrue(app.buttons["marker-icon-oilcan"].isSelected)
         app.navigationBars.buttons.element(boundBy: 0).tap()
+        let editor = XCTAttachment(screenshot: app.screenshot())
+        editor.name = "Oil change marker editor"
+        editor.lifetime = .keepAlways
+        add(editor)
         XCTAssertTrue(app.staticTexts["Before and after"].exists || app.staticTexts["BEFORE AND AFTER"].exists)
         app.buttons["Remove marker"].tap()
         app.buttons["Remove"].tap()

@@ -37,6 +37,7 @@ struct ChartMarkerView: View {
     let history: [FillUp]
     @State private var original: String?
     @State private var icon: MarkerIcon
+    @State private var choosingIcon = false
     @State private var originalIcon: String?
     @State private var originalDay: Int?
     @State private var date: Date
@@ -67,13 +68,25 @@ struct ChartMarkerView: View {
                     TextField("New tires, route change…", text: $label)
                         .accessibilityLabel("Marker label")
                     DatePicker("Event date", selection: $date, displayedComponents: .date)
-                    NavigationLink {
-                        MarkerIconPicker(selection: $icon)
+                    Button {
+                        choosingIcon = true
                     } label: {
-                        LabeledContent("Marker icon") {
-                            Label(icon.title, systemImage: icon.symbol)
+                        HStack(spacing: 8) {
+                            Text("Marker icon")
+                            Spacer(minLength: 8)
+                            Image(systemName: icon.symbol).foregroundStyle(.teal)
+                            Text(icon.title)
+                            Image(systemName: "chevron.right")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(.tertiary)
                         }
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity)
+                        .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Marker icon")
+                    .accessibilityValue(icon.title)
                     .accessibilityIdentifier("choose-marker-icon")
                 }
                 let comparison = MarkerComparison(history: history, date: date)
@@ -98,6 +111,9 @@ struct ChartMarkerView: View {
                 }
             }
             .navigationTitle(original == nil ? "Add marker" : "Chart marker")
+            .navigationDestination(isPresented: $choosingIcon) {
+                MarkerIconPicker(selection: $icon)
+            }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
