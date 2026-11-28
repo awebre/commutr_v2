@@ -321,14 +321,70 @@ enum VehicleSchemaV8: VersionedSchema {
 
 }
 
-enum CurrentVehicleSchema: VersionedSchema {
+enum VehicleSchemaV9: VersionedSchema {
     static let versionIdentifier = Schema.Version(9, 0, 0)
     static var models: [any PersistentModel.Type] { [Vehicle.self, FillUp.self, Station.self, VehicleEvent.self] }
+
+    @Model final class Vehicle {
+        var backupID: UUID?
+        var make: String?
+        var model: String?
+        var year: String?
+        var isPrimary: Bool?
+        var archivedAt: Date?
+        @Relationship(deleteRule: .cascade, inverse: \VehicleEvent.vehicle) var events: [VehicleEvent]?
+        @Relationship(deleteRule: .cascade) var fillUps: [FillUp]?
+        init() {}
+    }
+    @Model final class FillUp {
+        var backupID: UUID?
+        var date: Date?
+        var distance: Decimal?
+        var distanceUnit: DistanceUnit?
+        var fuelAmount: Decimal?
+        var fuelUnit: FuelUnit?
+        var pricePerFuelAmount: Decimal?
+        var priceUnit: PriceUnit?
+        var notes: String?
+        var markerLabel: String?
+
+        @Relationship(inverse: \Vehicle.fillUps)
+        var vehicle: Vehicle?
+        var linkedStation: Station?
+        init() {}
+    }
+    @Model final class Station {
+        var placeID: String = ""
+        var name: String = ""
+        var address: String = ""
+        @Relationship(deleteRule: .nullify, inverse: \FillUp.linkedStation)
+        var fillUps: [FillUp]?
+
+        init(_ value: GasStation) {
+            placeID = value.id
+            name = value.name
+            address = value.address
+        }
+    }
+    @Model final class VehicleEvent {
+        var iconName: String?
+        var eventID: UUID = UUID()
+        var day: Int = 0
+        var label: String = ""
+        var vehicle: Vehicle?
+        init() {}
+    }
+
+}
+
+enum CurrentVehicleSchema: VersionedSchema {
+    static let versionIdentifier = Schema.Version(10, 0, 0)
+    static var models: [any PersistentModel.Type] { [Vehicle.self, FillUp.self, Station.self, VehicleEvent.self, ServiceVisit.self, ServiceItem.self] }
 }
 
 enum StationMigration: SchemaMigrationPlan {
     static var schemas: [any VersionedSchema.Type] {
-        [VehicleSchemaV1.self, VehicleSchemaV2.self, VehicleSchemaV3.self, VehicleSchemaV4.self, VehicleSchemaV5.self, VehicleSchemaV6.self, VehicleSchemaV7.self, VehicleSchemaV8.self, CurrentVehicleSchema.self]
+        [VehicleSchemaV1.self, VehicleSchemaV2.self, VehicleSchemaV3.self, VehicleSchemaV4.self, VehicleSchemaV5.self, VehicleSchemaV6.self, VehicleSchemaV7.self, VehicleSchemaV8.self, VehicleSchemaV9.self, CurrentVehicleSchema.self]
     }
 
     static var stages: [MigrationStage] {
@@ -352,7 +408,8 @@ enum StationMigration: SchemaMigrationPlan {
             .lightweight(fromVersion: VehicleSchemaV5.self, toVersion: VehicleSchemaV6.self),
             .lightweight(fromVersion: VehicleSchemaV6.self, toVersion: VehicleSchemaV7.self),
             .lightweight(fromVersion: VehicleSchemaV7.self, toVersion: VehicleSchemaV8.self),
-            .lightweight(fromVersion: VehicleSchemaV8.self, toVersion: CurrentVehicleSchema.self)
+            .lightweight(fromVersion: VehicleSchemaV8.self, toVersion: VehicleSchemaV9.self),
+            .lightweight(fromVersion: VehicleSchemaV9.self, toVersion: CurrentVehicleSchema.self)
         ]
     }
 }

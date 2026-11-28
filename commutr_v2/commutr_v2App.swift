@@ -194,10 +194,7 @@ private struct VehicleNavigationView: View {
 
     private var management: some View {
         NavigationStack {
-            VehicleListView(selectedID: current?.id, selectVehicle: { vehicle in
-                select(vehicle)
-                destination = .home
-            }, archivedSelection: {
+            VehicleListView(selectedID: current?.id, archivedSelection: {
                 savedID = Data()
                 chooseReplacement = vehicles.filter { $0.archivedAt == nil }.count > 1
             })

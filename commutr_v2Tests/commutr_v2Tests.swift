@@ -535,3 +535,60 @@ final class ChartMarkerTests: XCTestCase {
         XCTAssertEqual(restored.markers.first { $0.id == id }?.iconName, "wheel")
     }
 }
+
+@MainActor
+final class ServiceHistoryTests: XCTestCase {
+    func testBuild19UpgradeVisitBackupAndCascade() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appendingPathComponent("visits.store")
+        let id = UUID()
+        try autoreleasepool {
+            let schema = Schema(versionedSchema: VehicleSchemaV9.self)
+            let db = try ModelContainer(for: schema, configurations: [ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)])
+            let car = VehicleSchemaV9.Vehicle()
+            car.backupID = UUID()
+            let marker = VehicleSchemaV9.VehicleEvent()
+            marker.vehicle = car
+            marker.eventID = id
+            marker.day = 20261128
+            marker.label = "Oil change"
+            marker.iconName = "oilcan"
+            db.mainContext.insert(car)
+            db.mainContext.insert(marker)
+            try db.mainContext.save()
+        }
+        let schema = Schema(versionedSchema: CurrentVehicleSchema.self)
+        let db = try ModelContainer(for: schema, migrationPlan: StationMigration.self, configurations: [
+            ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
+        ])
+        let context = db.mainContext
+        let event = try XCTUnwrap(context.fetch(FetchDescriptor<VehicleEvent>()).first)
+        XCTAssertEqual(event.eventID, id)
+        XCTAssertEqual(event.iconName, "oilcan")
+        XCTAssertNil(event.serviceVisit)
+        let details = ServiceVisit.Values(shop: "Shop", notes: "Winter service", odometerMiles: 64820,
+            invoiceTotal: 89.12, tax: 5.12, showOnCharts: true, invoiceName: "invoice.pdf", invoiceData: Data([1, 2, 3]),
+            items: [.init(name: "Oil", price: 64), .init(name: "Rotation", price: 20), .init(name: "Inspection", price: 0), .init(name: "Check battery", status: .declined)])
+        try event.applyService(details, in: context)
+        try context.save()
+        let visit = try XCTUnwrap(event.serviceVisit)
+        XCTAssertEqual(visit.values, details)
+        visit.showOnCharts = false
+        try context.save()
+        let saved = try VehicleBackup(context: context)
+        let backup = try JSONDecoder().decode(VehicleBackup.self, from: JSONEncoder().encode(saved))
+        XCTAssertEqual(backup.markers.first?.service?.showOnCharts, false)
+        XCTAssertEqual(event.vehicle?.events?.count, 1)
+        context.delete(event)
+        try context.save()
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<ServiceVisit>()), 0)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<ServiceItem>()), 0)
+        let preview = try RestorePreview(backup: backup, local: VehicleBackup(context: context))
+        try preview.restore(selection: preview.defaultSelection, container: db)
+        let restored = try VehicleBackup(context: ModelContext(db))
+        XCTAssertEqual(restored.markers, backup.markers)
+        XCTAssertTrue(try RestorePreview(backup: backup, local: restored).defaultSelection.isEmpty)
+    }
+}

@@ -74,6 +74,8 @@ final class Vehicle : Identifiable {
 
 @Model
 final class VehicleEvent {
+    @Relationship(deleteRule: .cascade, inverse: \ServiceVisit.event)
+    var serviceVisit: ServiceVisit?
     var iconName: String?
     var icon: MarkerIcon { MarkerIcon(stored: iconName) }
     var eventID: UUID = UUID()

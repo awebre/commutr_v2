@@ -13,7 +13,6 @@ struct VehicleListView: View {
     @Query private var vehicles: [Vehicle]
     
     var selectedID: Vehicle.ID?
-    var selectVehicle: (Vehicle) -> Void
     var archivedSelection: () -> Void
     @State private var isEditing = false
     @State private var errorMessage: String?
@@ -58,7 +57,7 @@ struct VehicleListView: View {
     
     private func row(_ vehicle: Vehicle, archived: Bool) -> some View {
         VehicleManagementRow(vehicle: vehicle, archived: archived, isSelected: vehicle.id == selectedID,
-                             select: { selectVehicle(vehicle) }, edit: { openEditModal(id: vehicle.id) },
+                             edit: { openEditModal(id: vehicle.id) },
                              perform: { perform($0, vehicle) })
     }
 
@@ -99,7 +98,6 @@ private struct VehicleManagementRow: View {
     let vehicle: Vehicle
     let archived: Bool
     let isSelected: Bool
-    let select: () -> Void
     let edit: () -> Void
     let perform: (Vehicle.ArchiveAction) -> Void
     @State private var showConfirmation = false
@@ -108,7 +106,7 @@ private struct VehicleManagementRow: View {
         Group {
             if archived {
                 HStack {
-                    VehicleListItem(vehicle: vehicle)
+                    NavigationLink { ServiceHistoryView(vehicle: vehicle) } label: { VehicleListItem(vehicle: vehicle) }
                     Spacer()
                     Menu {
                         Button("Restore", systemImage: "arrow.uturn.backward") {
@@ -122,10 +120,10 @@ private struct VehicleManagementRow: View {
                             .labelStyle(.iconOnly)
                     }
                 }
-                .selectionDisabled()
+
             } else {
-                Button {
-                    select()
+                NavigationLink {
+                    ServiceHistoryView(vehicle: vehicle)
                 } label: {
                     HStack {
                         VehicleListItem(vehicle: vehicle)
@@ -160,11 +158,11 @@ private struct VehicleManagementRow: View {
             if archived {
                 let count = vehicle.fillUps?.count ?? 0
                 if count == 0 {
-                    Text("This cannot be undone.")
+                    Text("This deletes its service history and markers. This cannot be undone.")
                 } else if count == 1 {
-                    Text("This also deletes 1 fill-up. This cannot be undone.")
+                    Text("This also deletes 1 fill-up, service history and markers. This cannot be undone.")
                 } else {
-                    Text("This also deletes \(count) fill-ups. This cannot be undone.")
+                    Text("This also deletes \(count) fill-ups, service history and markers. This cannot be undone.")
                 }
             } else {
                 Text("You can restore this vehicle and its fill-ups at any time.")

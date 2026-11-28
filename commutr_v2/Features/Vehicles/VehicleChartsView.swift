@@ -7,7 +7,8 @@ struct VehicleChartsView: View {
 
     @State private var range = HistoryRange.threeMonths
     let vehicle: Vehicle
-    @Query private var events: [VehicleEvent]
+    @Query private var vehicleEvents: [VehicleEvent]
+    private var events: [VehicleEvent] { vehicleEvents.filter { $0.serviceVisit?.showOnCharts ?? true } }
     private struct MarkerEditor: Identifiable {
         let id = UUID()
         let date: Date
@@ -51,7 +52,7 @@ struct VehicleChartsView: View {
     init(vehicle: Vehicle, target: Binding<Metric?>) {
         self.vehicle = vehicle
         let vehicleID = vehicle.id
-        _events = Query(filter: #Predicate<VehicleEvent> { $0.vehicle?.persistentModelID == vehicleID },
+        _vehicleEvents = Query(filter: #Predicate<VehicleEvent> { $0.vehicle?.persistentModelID == vehicleID },
                         sort: [SortDescriptor(\.day, order: .reverse), SortDescriptor(\.label)])
         _target = target
         _fillUps = Query(filter: #Predicate<FillUp> { $0.vehicle?.persistentModelID == vehicleID },
@@ -81,7 +82,16 @@ struct VehicleChartsView: View {
                 }
             }
             .sheet(item: $editingMarker) { editor in
-                ChartMarkerView(vehicle: vehicle, event: editor.event, date: editor.date, history: fillUps)
+                if let event = editor.event, event.serviceVisit != nil {
+                    NavigationStack {
+                        ServiceVisitDetail(vehicle: vehicle, event: event)
+                            .toolbar { ToolbarItem(placement: .cancellationAction) {
+                                Button("Close") { editingMarker = nil }
+                            } }
+                    }
+                } else {
+                    ChartMarkerView(vehicle: vehicle, event: editor.event, date: editor.date, history: fillUps)
+                }
             }
     }
 

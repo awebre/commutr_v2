@@ -31,12 +31,43 @@ struct MarkerComparison {
     }
 }
 
+struct MarkerComparisonRows: View {
+    let history: [FillUp]
+    let date: Date
+
+    var body: some View {
+        let comparison = MarkerComparison(history: history, date: date)
+        ForEach([VehicleChartsView.Metric.economy, .cost], id: \.self) { metric in
+            VStack(alignment: .leading, spacing: 6) {
+                Text(metric == .economy ? "Fuel economy" : "Cost per mile").font(.headline)
+                sample("Before", tanks: comparison.before, metric: metric)
+                sample("After", tanks: comparison.after, metric: metric)
+            }
+        }
+    }
+
+    private func sample(_ title: String, tanks: [FillUp], metric: VehicleChartsView.Metric) -> some View {
+        let sample = MarkerComparison.Sample(tanks, metric: metric)
+        return LabeledContent(title) {
+            if let value = sample.value {
+                Text("\(metric.compactValue(value)) · \(sample.count) fill-ups")
+            } else {
+                Text("\(sample.count) of 3 needed")
+            }
+        }
+        .font(.subheadline)
+    }
+}
+
 struct ChartMarkerView: View {
     let vehicle: Vehicle
     let event: VehicleEvent?
     let history: [FillUp]
     @State private var original: String?
     @State private var icon: MarkerIcon
+    @State private var serviceMode: Bool
+    @State private var serviceDraft: ServiceVisitDraft
+    @State private var originalService: ServiceVisit.Values?
     @State private var choosingIcon = false
     @State private var originalIcon: String?
     @State private var originalDay: Int?
@@ -47,26 +78,39 @@ struct ChartMarkerView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
 
-    init(vehicle: Vehicle, event: VehicleEvent?, date: Date, history: [FillUp]) {
+    init(vehicle: Vehicle, event: VehicleEvent?, date: Date, history: [FillUp], newVisit: Bool = false) {
         self.vehicle = vehicle
         self.event = event
-        _icon = State(initialValue: event?.icon ?? .flag)
+        let service = event?.serviceVisit?.values
+        _originalService = State(initialValue: service)
+        _serviceMode = State(initialValue: newVisit || service != nil)
+        _serviceDraft = State(initialValue: ServiceVisitDraft(service ?? .init(showOnCharts: !newVisit)))
+        _icon = State(initialValue: event?.icon ?? (newVisit ? MarkerIcon(stored: "service") : .flag))
         _originalIcon = State(initialValue: event?.iconName)
         _originalDay = State(initialValue: event?.day)
         _date = State(initialValue: date)
         self.history = history
         _original = State(initialValue: event?.label)
-        _label = State(initialValue: event?.label ?? "")
+        _label = State(initialValue: event?.label ?? (newVisit ? "Service visit" : ""))
     }
 
     private var trimmed: String { label.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    private var unchanged: Bool {
+        guard trimmed == original, VehicleEvent.day(for: date) == originalDay,
+              icon == MarkerIcon(stored: originalIcon) else { return false }
+        if serviceMode {
+            return originalService.map { ServiceVisitDraft($0) == serviceDraft } ?? false
+        }
+        return true
+    }
 
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("New tires, route change…", text: $label)
-                        .accessibilityLabel("Marker label")
+                    TextField(serviceMode ? "Visit title" : "New tires, route change…", text: $label)
+                        .accessibilityLabel(serviceMode ? "Visit title" : "Marker label")
                     DatePicker("Event date", selection: $date, displayedComponents: .date)
                     Button {
                         choosingIcon = true
@@ -89,28 +133,28 @@ struct ChartMarkerView: View {
                     .accessibilityValue(icon.title)
                     .accessibilityIdentifier("choose-marker-icon")
                 }
-                let comparison = MarkerComparison(history: history, date: date)
-                Section {
-                    ForEach([VehicleChartsView.Metric.economy, .cost], id: \.self) { metric in
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(metric == .economy ? "Fuel economy" : "Cost per mile").font(.headline)
-                            sample("Before", tanks: comparison.before, metric: metric)
-                            sample("After", tanks: comparison.after, metric: metric)
-                        }
+                if serviceMode {
+                    ServiceVisitFields(draft: $serviceDraft, error: $error)
+                } else {
+                    Button("Add service details", systemImage: "wrench.adjustable") { serviceMode = true }
+                }
+                if !serviceMode || !history.isEmpty {
+                    Section {
+                        MarkerComparisonRows(history: history, date: date)
+                    } header: {
+                        Text("Before and after")
+                    } footer: {
+                        Text("Compares the five nearest fill-ups before and after the event day. Each average needs three usable fill-ups.")
                     }
-                } header: {
-                    Text("Before and after")
-                } footer: {
-                    Text("Compares the five nearest fill-ups before and after the event day. Each average needs three usable fill-ups.")
                 }
                 if original != nil {
-                    Button("Remove marker", role: .destructive) { removing = true }
-                        .confirmationDialog("Remove this marker?", isPresented: $removing) {
-                            Button("Remove", role: .destructive) { save(nil) }
+                    Button(originalService == nil ? "Remove marker" : "Delete visit", role: .destructive) { removing = true }
+                        .confirmationDialog(originalService == nil ? "Remove this marker?" : "Delete visit, service items, and invoice?", isPresented: $removing) {
+                            Button(originalService == nil ? "Remove" : "Delete visit", role: .destructive) { save(nil) }
                         }
                 }
             }
-            .navigationTitle(original == nil ? "Add marker" : "Chart marker")
+            .navigationTitle(serviceMode ? (originalService == nil ? "Add service visit" : "Edit service visit") : (original == nil ? "Add marker" : "Chart marker"))
             .navigationDestination(isPresented: $choosingIcon) {
                 MarkerIconPicker(selection: $icon)
             }
@@ -118,7 +162,7 @@ struct ChartMarkerView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") { save(trimmed) }.disabled(trimmed.isEmpty || (trimmed == original && VehicleEvent.day(for: date) == originalDay && icon == MarkerIcon(stored: originalIcon)))
+                    Button("Save") { save(trimmed) }.disabled(trimmed.isEmpty || unchanged)
                 }
             }
             .alert("Couldn’t update marker", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
@@ -127,25 +171,13 @@ struct ChartMarkerView: View {
         }
     }
 
-    private func sample(_ title: String, tanks: [FillUp], metric: VehicleChartsView.Metric) -> some View {
-        let sample = MarkerComparison.Sample(tanks, metric: metric)
-        return LabeledContent(title) {
-            if let value = sample.value {
-                Text("\(metric.compactValue(value)) · \(sample.count) fill-ups")
-            } else {
-                Text("\(sample.count) of 3 needed")
-            }
-        }
-        .font(.subheadline)
-    }
-
     private func save(_ value: String?) {
-        guard vehicle.modelContext === context, !vehicle.isDeleted else {
+        guard vehicle.modelContext === context, !vehicle.isDeleted, vehicle.archivedAt == nil else {
             error = "This vehicle is no longer available."
             return
         }
         if let event, event.modelContext !== context || event.isDeleted || event.vehicle !== vehicle ||
-            event.label != original || event.day != originalDay || event.iconName != originalIcon {
+            event.label != original || event.day != originalDay || event.iconName != originalIcon || event.serviceVisit?.values != originalService {
             error = "This marker changed. Reopen it to see the latest values."
             return
         }
@@ -155,18 +187,18 @@ struct ChartMarkerView: View {
             self.error = error.localizedDescription
             return
         }
-        if let event {
+        do {
             if let value {
-                if icon != event.icon { event.iconName = icon == .flag ? nil : icon.rawValue }
-                event.label = value
-                event.day = VehicleEvent.day(for: date)
-            } else {
+                let details = serviceMode ? try serviceDraft.values() : nil
+                let target = event ?? VehicleEvent(vehicle: vehicle, date: date, label: value)
+                if event == nil { context.insert(target) }
+                if icon != target.icon { target.iconName = icon == .flag ? nil : icon.rawValue }
+                target.label = value
+                target.day = VehicleEvent.day(for: date)
+                if let details { try target.applyService(details, in: context) }
+            } else if let event {
                 context.delete(event)
             }
-        } else if let value {
-            context.insert(VehicleEvent(vehicle: vehicle, date: date, label: value, iconName: icon == .flag ? nil : icon.rawValue))
-        }
-        do {
             try context.save()
             dismiss()
         } catch {

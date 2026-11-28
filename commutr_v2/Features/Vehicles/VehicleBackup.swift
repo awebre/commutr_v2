@@ -38,6 +38,7 @@ struct VehicleBackup: Codable {
         let day: Int
         let label: String
         var iconName: String?
+        var service: ServiceVisit.Values?
     }
 
     func convertingLegacyMarkers() throws -> Self {
@@ -69,9 +70,10 @@ struct VehicleBackup: Codable {
     fileprivate var draftsByVehicle: [UUID: Draft] { Dictionary(uniqueKeysWithValues: drafts.map { ($0.vehicle, $0) }) }
 
     func validate() throws {
-        guard format == "Daily Commutr", (version == 1 || version == 2), version == 1 || events != nil else {
+        guard format == "Daily Commutr", (1...3).contains(version), version == 1 || events != nil else {
             throw BackupProblem("This backup format is unsupported.")
         }
+        for event in markers { try event.service?.validate() }
         let owners = Set(vehicles.map(\.id))
         guard owners.count == vehicles.count, Set(fillUps.map(\.id)).count == fillUps.count,
               Set(markers.map(\.id)).count == markers.count,
@@ -96,10 +98,10 @@ struct VehicleBackup: Codable {
         let cars = try context.fetch(FetchDescriptor<Vehicle>())
         let entries = try context.fetch(FetchDescriptor<FillUp>())
         format = "Daily Commutr"
-        version = 2
+        version = 3
         events = try context.fetch(FetchDescriptor<VehicleEvent>()).map { event in
             guard let owner = event.vehicle?.backupID else { throw BackupProblem("A marker is missing its vehicle. Try again after sync.") }
-            return Event(id: event.eventID, vehicle: owner, day: event.day, label: event.label, iconName: event.iconName)
+            return Event(id: event.eventID, vehicle: owner, day: event.day, label: event.label, iconName: event.iconName, service: event.serviceVisit?.values)
         }.sorted { $0.id.uuidString < $1.id.uuidString }
         created = .now
         vehicles = try cars.map { car in
@@ -199,13 +201,15 @@ struct RestorePreview {
                               }))
         }
         let markers = Dictionary(uniqueKeysWithValues: local.markers.map { ($0.id, $0) })
-        for event in backup.markers {
+        for var event in backup.markers {
             let existing = markers[event.id]
+            // Earlier formats carry marker fields only.
+            if backup.version < 3 { event.service = existing?.service }
             func detail(_ item: VehicleBackup.Event) -> String {
-                [VehicleEvent.date(for: item.day)?.formatted(date: .abbreviated, time: .omitted), item.label, item.iconName.map { MarkerIcon(stored: $0).title }]
+                [VehicleEvent.date(for: item.day)?.formatted(date: .abbreviated, time: .omitted), item.label, item.iconName.map { MarkerIcon(stored: $0).title }, item.service?.shop, item.service?.invoiceTotal?.formatted(.currency(code: "USD")), item.service.map { "\($0.items.count) items" }]
                     .compactMap { $0 }.joined(separator: " · ")
             }
-            result.append(Row(id: .marker(event.id), vehicle: event.vehicle, title: "Chart marker",
+            result.append(Row(id: .marker(event.id), vehicle: event.vehicle, title: event.service == nil && existing?.service == nil ? "Chart marker" : "Service visit",
                               status: Self.status(existing, event, candidate: false),
                               incoming: detail(event), current: existing.map(detail)))
         }
@@ -291,14 +295,18 @@ struct RestorePreview {
             guard let vehicle = cars[item.vehicle], let date = VehicleEvent.date(for: item.day) else {
                 throw BackupProblem("Missing marker date or vehicle.")
             }
+            let target: VehicleEvent
             if let event = events[item.id] {
+                target = event
                 event.iconName = item.iconName
                 event.day = item.day
                 event.label = item.label
                 event.vehicle = vehicle
             } else {
-                context.insert(VehicleEvent(vehicle: vehicle, date: date, label: item.label, id: item.id, iconName: item.iconName))
+                target = VehicleEvent(vehicle: vehicle, date: date, label: item.label, id: item.id, iconName: item.iconName)
+                context.insert(target)
             }
+            if backup.version >= 3 { try target.applyService(item.service, in: context) }
         }
         try context.save()
         // Save the models first: new vehicles receive their permanent local IDs on save.

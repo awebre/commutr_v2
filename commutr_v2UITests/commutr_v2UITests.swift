@@ -145,6 +145,74 @@ final class commutr_v2UITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Fill-up history"].exists)
     }
 
+    func testServiceHistoryIsIndependentOfActiveVehicleAndChartVisibility() {
+        let app = XCUIApplication()
+        app.launchArguments.append("-inMemoryStore")
+        app.launch()
+        let tabs = app.tabBars
+        tabs.buttons["Vehicles"].tap()
+        for make in ["Honda", "Mazda"] {
+            app.buttons["Add Vehicle"].tap()
+            let field = app.textFields["Make"]
+            field.tap()
+            field.typeText(make)
+            if make == "Honda" { app.switches["Primary"].coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap() }
+            app.buttons["Save"].tap()
+            tabs.buttons["Vehicles"].tap()
+        }
+        app.buttons.containing(.staticText, identifier: " Mazda ").firstMatch.tap()
+        app.buttons["Add service visit"].tap()
+        let shop = app.textFields["Shop"]
+        shop.tap()
+        shop.typeText("Oak Street Auto")
+        app.buttons["Save"].tap()
+        let visit = app.buttons.containing(.staticText, identifier: "Oak Street Auto").firstMatch
+        XCTAssertTrue(visit.waitForExistence(timeout: 5))
+        visit.tap()
+        XCTAssertEqual(app.switches["Show on charts"].value as? String, "0")
+        app.switches["Show on charts"].coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        XCTAssertEqual(app.switches["Show on charts"].value as? String, "1")
+        tabs.buttons["Home"].tap()
+        XCTAssertTrue(app.navigationBars.firstMatch.identifier.contains("Honda"), app.navigationBars.debugDescription)
+        tabs.buttons["Charts"].tap()
+        XCTAssertFalse(app.buttons["Saved markers"].exists)
+        tabs.buttons["Vehicles"].tap()
+        app.switches["Show on charts"].coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(visit.exists)
+    }
+
+    func testConvertSavedMarkerToServiceVisitAndHideIt() {
+        let app = XCUIApplication()
+        app.launchArguments.append("-inMemoryStore")
+        app.launch()
+        app.buttons["Add Vehicle"].tap()
+        app.textFields["Make"].tap()
+        app.textFields["Make"].typeText("Honda")
+        app.buttons["Save"].tap()
+        let tabs = app.tabBars
+        tabs.buttons["Charts"].tap()
+        app.navigationBars.buttons["Add marker"].tap()
+        app.textFields["Marker label"].tap()
+        app.textFields["Marker label"].typeText("Oil change")
+        app.buttons["Save"].tap()
+        let saved = app.buttons["Saved markers"]
+        saved.tap()
+        let entry = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Oil change")).firstMatch
+        entry.tap()
+        app.buttons["Add service details"].tap()
+        app.buttons["Save"].tap()
+        saved.tap()
+        entry.tap()
+        XCTAssertTrue(app.navigationBars["Oil change"].waitForExistence(timeout: 5))
+        app.switches["Show on charts"].coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        app.buttons["Close"].tap()
+        XCTAssertFalse(saved.exists)
+        tabs.buttons["Vehicles"].tap()
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Honda")).firstMatch.tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Oil change")).firstMatch.exists)
+    }
+
     func testBackupFilesActions() {
         let app = XCUIApplication()
         app.launchArguments.append("-inMemoryStore")
