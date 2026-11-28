@@ -59,22 +59,22 @@ struct VehicleChartsView: View {
     var body: some View {
         charts
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        Button("Add marker", systemImage: "flag.badge.plus") { editingMarker = MarkerEditor(date: .now) }
-                        if !events.isEmpty {
-                            Section("Vehicle markers") {
-                                ForEach(events) { event in
-                                    if let date = VehicleEvent.date(for: event.day) {
-                                        Button(event.label + " · " + date.formatted(date: .abbreviated, time: .omitted)) {
-                                            editingMarker = MarkerEditor(date: date, event: event)
-                                        }
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    if !events.isEmpty {
+                        Menu {
+                            ForEach(events) { event in
+                                if let date = VehicleEvent.date(for: event.day) {
+                                    Button(event.label + " · " + date.formatted(date: .abbreviated, time: .omitted)) {
+                                        editingMarker = MarkerEditor(date: date, event: event)
                                     }
                                 }
                             }
+                        } label: {
+                            Label("Saved markers", systemImage: "list.bullet")
                         }
-                    } label: {
-                        Label("Markers", systemImage: "flag")
+                    }
+                    Button("Add marker", systemImage: "flag") {
+                        editingMarker = MarkerEditor(date: .now)
                     }
                 }
             }
