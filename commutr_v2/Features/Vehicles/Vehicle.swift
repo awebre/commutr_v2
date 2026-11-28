@@ -72,22 +72,6 @@ final class Vehicle : Identifiable {
     }
 }
 
-enum MarkerIcon: String, CaseIterable {
-    case flag, wheel, service, route, leaf
-
-    var symbol: String {
-        switch self {
-        case .flag: "flag"
-        case .wheel: "tire"
-        case .service: "wrench.adjustable"
-        case .route: "point.topleft.down.to.point.bottomright.curvepath"
-        case .leaf: "leaf"
-        }
-    }
-
-    init(stored: String?) { self = stored.flatMap(Self.init(rawValue:)) ?? .flag }
-}
-
 @Model
 final class VehicleEvent {
     var iconName: String?

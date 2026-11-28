@@ -202,7 +202,7 @@ struct RestorePreview {
         for event in backup.markers {
             let existing = markers[event.id]
             func detail(_ item: VehicleBackup.Event) -> String {
-                [VehicleEvent.date(for: item.day)?.formatted(date: .abbreviated, time: .omitted), item.label, item.iconName?.capitalized]
+                [VehicleEvent.date(for: item.day)?.formatted(date: .abbreviated, time: .omitted), item.label, item.iconName.map { MarkerIcon(stored: $0).title }]
                     .compactMap { $0 }.joined(separator: " · ")
             }
             result.append(Row(id: .marker(event.id), vehicle: event.vehicle, title: "Chart marker",

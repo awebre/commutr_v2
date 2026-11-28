@@ -67,14 +67,14 @@ struct ChartMarkerView: View {
                     TextField("New tires, route change…", text: $label)
                         .accessibilityLabel("Marker label")
                     DatePicker("Event date", selection: $date, displayedComponents: .date)
-                    Picker("Marker icon", selection: $icon) {
-                        ForEach(MarkerIcon.allCases, id: \.self) { choice in
-                            Image(systemName: choice.symbol)
-                                .accessibilityLabel(choice.rawValue.capitalized)
-                                .tag(choice)
+                    NavigationLink {
+                        MarkerIconPicker(selection: $icon)
+                    } label: {
+                        LabeledContent("Marker icon") {
+                            Label(icon.title, systemImage: icon.symbol)
                         }
                     }
-                    .pickerStyle(.segmented)
+                    .accessibilityIdentifier("choose-marker-icon")
                 }
                 let comparison = MarkerComparison(history: history, date: date)
                 Section {

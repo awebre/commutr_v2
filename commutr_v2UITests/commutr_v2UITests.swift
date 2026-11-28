@@ -73,13 +73,18 @@ final class commutr_v2UITests: XCTestCase {
         let marker = app.buttons["marker-Fuel economy · MPG"]
         marker.tap()
         let markerLabel = app.textFields["Marker label"]
-        app.buttons["Wheel"].tap()
+        let iconPicker = app.buttons["choose-marker-icon"]
+        iconPicker.tap()
+        let search = app.searchFields.firstMatch
+        search.tap()
+        search.typeText("oil change")
+        app.buttons["marker-icon-oilcan"].tap()
         markerLabel.tap()
-        markerLabel.typeText("New tires")
+        markerLabel.typeText("Oil change")
         app.buttons["Save"].tap()
         let pill = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "marker-pill-Fuel economy")).firstMatch
         XCTAssertTrue(pill.waitForExistence(timeout: 5))
-        XCTAssertEqual(pill.label, "New tires")
+        XCTAssertEqual(pill.label, "Oil change")
         XCTAssertTrue(pill.isHittable)
         XCTAssertTrue(app.frame.contains(pill.frame))
         let capture = XCTAttachment(screenshot: app.screenshot())
@@ -87,7 +92,9 @@ final class commutr_v2UITests: XCTestCase {
         capture.lifetime = .keepAlways
         add(capture)
         pill.tap()
-        XCTAssertTrue(app.buttons["Wheel"].isSelected)
+        iconPicker.tap()
+        XCTAssertTrue(app.buttons["marker-icon-oilcan"].isSelected)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(app.staticTexts["Before and after"].exists || app.staticTexts["BEFORE AND AFTER"].exists)
         app.buttons["Remove marker"].tap()
         app.buttons["Remove"].tap()
