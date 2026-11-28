@@ -76,12 +76,12 @@ final class commutr_v2UITests: XCTestCase {
         markerLabel.tap()
         markerLabel.typeText("New tires")
         app.buttons["Save"].tap()
-        XCTAssertEqual(marker.label, "New tires")
+        XCTAssertTrue(marker.wait(for: \.label, toEqual: "New tires", timeout: 5))
         marker.tap()
         XCTAssertTrue(app.staticTexts["Before and after"].exists || app.staticTexts["BEFORE AND AFTER"].exists)
         app.buttons["Remove marker"].tap()
         app.buttons["Remove"].tap()
-        XCTAssertEqual(marker.label, "Add marker")
+        XCTAssertTrue(marker.wait(for: \.label, toEqual: "Add marker", timeout: 5))
         let costComparison = app.buttons["compare-years-Cost per mile · ¢/mi"]
         for _ in 0..<5 {
             if costComparison.isHittable { break }
