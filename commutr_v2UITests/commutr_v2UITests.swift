@@ -30,6 +30,117 @@ final class commutr_v2UITests: XCTestCase {
         // Use XCTAssert and related functions to verify your tests produce the correct results.
     }
 
+    func testVehicleChartsReflectSavedFillUp() {
+        let app = XCUIApplication()
+        app.launchArguments.append("-inMemoryStore")
+        app.launch()
+
+        app.buttons["Add Vehicle"].tap()
+        app.textFields["Make"].tap()
+        app.textFields["Make"].typeText("Honda")
+        app.buttons["Save"].tap()
+        app.tabBars.buttons["Home"].tap()
+
+        let tabs = app.tabBars
+        tabs.buttons["Charts"].tap()
+        XCTAssertTrue(app.staticTexts["No fill-ups yet"].exists)
+        tabs.buttons["Home"].tap()
+        app.buttons["Add Fill Up"].tap()
+        for (placeholder, value) in [("450.25", "300"), ("$2.89", "3"), ("16.739", "10")] {
+            let field = app.textFields[placeholder]
+            field.tap()
+            field.typeText(value)
+        }
+        app.buttons["Save"].tap()
+        tabs.buttons["Charts"].tap()
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "30 MPG")).firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "$3.000/gal")).firstMatch.exists)
+        let costComparison = app.buttons["compare-years-Cost per mile · ¢/mi"]
+        for _ in 0..<5 {
+            if costComparison.isHittable { break }
+            app.swipeUp()
+        }
+        costComparison.tap()
+        XCTAssertTrue(app.navigationBars["Seasonal cost per mile"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any).matching(
+            NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", "10 ¢/mi", "1 fill-up")
+        ).firstMatch.exists)
+        app.navigationBars["Seasonal cost per mile"].buttons.element(boundBy: 0).tap()
+        tabs.buttons["Home"].tap()
+        for (stat, chart, title, value) in [
+            ("Range", "Range · mi", "Seasonal range", "300 mi"),
+            ("Cost per tank", "Cost per tank · $", "Seasonal cost per tank", "$30.00"),
+            ("Pump price", "Pump price · $/gal", "Seasonal pump price", "$3.000/gal"),
+            ("Fuel economy", "Fuel economy · MPG", "Seasonal MPG", "30 MPG")
+        ] {
+            app.buttons["home-stat-\(stat)"].tap()
+            XCTAssertTrue(tabs.buttons["Charts"].isSelected)
+            XCTAssertTrue(app.staticTexts[chart].isHittable)
+            app.buttons["compare-years-\(chart)"].tap()
+            XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.descendants(matching: .any).matching(
+                NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", value, "1 fill-up")
+            ).firstMatch.exists)
+            app.navigationBars[title].buttons.element(boundBy: 0).tap()
+            app.buttons["Back to Home"].tap()
+            XCTAssertTrue(tabs.buttons["Home"].isSelected)
+        }
+        tabs.buttons["Charts"].tap()
+        XCTAssertFalse(app.buttons["Back to Home"].exists)
+        tabs.buttons["Home"].tap()
+        app.buttons["See all"].tap()
+        XCTAssertTrue(app.navigationBars["Fill-up history"].exists)
+    }
+
+    func testBackupFilesActions() {
+        let app = XCUIApplication()
+        app.launchArguments.append("-inMemoryStore")
+        app.launch()
+        app.tabBars.buttons["Vehicles"].tap()
+        app.buttons["Back Up & Restore"].tap()
+        XCTAssertTrue(app.navigationBars["Back Up & Restore"].exists)
+        app.buttons["Save Backup to Files"].tap()
+        XCTAssertTrue(app.buttons["Save"].waitForExistence(timeout: 10))
+        let filename = "Backup UI " + UUID().uuidString.prefix(8)
+        let field = app.textFields.firstMatch
+        field.tap()
+        field.typeText(String(filename))
+        app.buttons["Save"].tap()
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@", "Backup saved.")).firstMatch.waitForExistence(timeout: 10))
+        app.buttons["Restore from File"].tap()
+        let file = app.cells.matching(NSPredicate(format: "label CONTAINS %@", String(filename))).firstMatch
+        XCTAssertTrue(file.waitForExistence(timeout: 10), app.debugDescription)
+        file.tap()
+        XCTAssertTrue(app.navigationBars["Review Restore"].waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(app.staticTexts["Everything in this backup is already here."].exists)
+    }
+
+    func testHomeResumesDraftWithSavedDistance() {
+        let app = XCUIApplication()
+        app.launchArguments.append("-inMemoryStore")
+        app.launch()
+        app.buttons["Add Vehicle"].tap()
+        app.textFields["Make"].tap()
+        app.textFields["Make"].typeText("Honda")
+        app.buttons["Save"].tap()
+        app.tabBars.buttons["Home"].tap()
+        app.buttons["Add Fill Up"].tap()
+        let distance = app.textFields["450.25"]
+        distance.tap()
+        distance.typeText("312")
+        app.buttons["Close"].tap()
+        app.buttons["Keep Draft"].tap()
+
+        let draft = app.buttons["resume-home-draft"]
+        XCTAssertTrue(draft.waitForExistence(timeout: 5))
+        XCTAssertTrue(draft.label.contains("312 mi"))
+        draft.tap()
+        XCTAssertEqual(distance.value as? String, "312")
+        app.buttons["Close"].tap()
+        app.buttons["Discard Draft"].tap()
+        XCTAssertTrue(draft.waitForNonExistence(timeout: 5))
+    }
+
     func testLaunchPerformance() throws {
         if #available(macOS 10.15, iOS 13.0, tvOS 13.0, watchOS 7.0, *) {
             // This measures how long it takes to launch your application.

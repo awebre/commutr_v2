@@ -2,6 +2,24 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+    <key>UTExportedTypeDeclarations</key>
+    <array><dict>
+        <key>UTTypeIdentifier</key><string>com.austinwebre.commutr.backup</string>
+        <key>UTTypeDescription</key><string>Daily Commutr Backup</string>
+        <key>UTTypeConformsTo</key><array><string>public.json</string></array>
+        <key>UTTypeTagSpecification</key><dict>
+            <key>public.filename-extension</key><array><string>commutrbackup</string></array>
+        </dict>
+    </dict></array>
+    <key>CFBundleURLTypes</key>
+	<array><dict>
+		<key>CFBundleURLName</key><string>com.austinwebre.commutr</string>
+		<key>CFBundleURLSchemes</key><array><string>dailycommutr</string></array>
+	</dict></array>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Suggest nearby gas stations when you scan a pump or choose a station for a fill-up.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Scan your trip meter or the gallons and price on your pump display.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>

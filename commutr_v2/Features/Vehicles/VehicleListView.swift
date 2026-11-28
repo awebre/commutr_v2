@@ -12,47 +12,41 @@ struct VehicleListView: View {
     @Environment(\.modelContext) private var modelContext
     @Query private var vehicles: [Vehicle]
     
-    @State private var columnVisibility = NavigationSplitViewVisibility.automatic
+    var selectedID: Vehicle.ID?
+    var selectVehicle: (Vehicle) -> Void
+    var archivedSelection: () -> Void
     @State private var isEditing = false
-    @State var confirmDelete = false
+    @State private var errorMessage: String?
+    private var activeVehicles: [Vehicle] { vehicles.filter { $0.archivedAt == nil } }
+    private var archivedVehicles: [Vehicle] { vehicles.filter { $0.archivedAt != nil } }
     @State private var vehicleId: Vehicle.ID?
-    @State private var detailsVehicleId: Vehicle.ID?
     
     var body: some View {
-        NavigationSplitView(columnVisibility: $columnVisibility) {
-            List(vehicles, selection: $detailsVehicleId) { vehicle in
-                VehicleListItem(vehicle: vehicle, edit: {openEditModal(id: vehicle.id)}, delete: {deleteItem(id: vehicle.id)})
-                
+        List {
+            ForEach(activeVehicles) { vehicle in
+                row(vehicle, archived: false)
             }
-            .navigationTitle("Your Vehicles")
-            .toolbar {
-                if #available(iOS 26.0, *) {
-                    ToolbarSpacer(placement: .bottomBar)
-                    ToolbarItem(placement: .bottomBar) {
-                        Button("Add Item", systemImage: "plus", role: .confirm, action: openAddModal)
-                    }
-                } else {
-                    ToolbarItem {
-                        Button("Add Item", systemImage: "plus", action: openAddModal)
+            if !archivedVehicles.isEmpty {
+                Section("Archived Vehicles") {
+                    ForEach(archivedVehicles) { vehicle in
+                        row(vehicle, archived: true)
                     }
                 }
             }
-            .confirmationDialog("Delete this Vehicle?", isPresented: $confirmDelete) {
-                Button("Delete this vehicle", role: .destructive, action: confirmDeleteItem)
-                Button("Cancel", role: .cancel, action: cancelDelete)
-            }
-        } detail: {
-            ZStack{
-                if let vehicle = vehicles.first(where: {$0.id == detailsVehicleId}) {
-                    VehicleDetailView(vehicle: vehicle)
-                } else {
-                    Text("Select a Vehicle")
-                }
+            Section {
+                NavigationLink("Back Up & Restore") { VehicleBackupView() }
             }
         }
-        .onAppear(){
-            // Navigate to the details page for the primary on first appearing
-            detailsVehicleId = vehicles.first(where: {$0.isPrimary ?? false})?.id
+        .navigationTitle("Your Vehicles")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Add Vehicle", systemImage: "plus", action: openAddModal)
+            }
+        }
+        .alert("Couldn’t update vehicle", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
+            Button("OK") {}
+        } message: {
+            Text(errorMessage ?? "")
         }
         .sheet(isPresented: $isEditing){
             NavigationStack{
@@ -62,25 +56,24 @@ struct VehicleListView: View {
         }
     }
     
-    private func deleteItem(id: Vehicle.ID) {
-        vehicleId = id
-        confirmDelete = true
+    private func row(_ vehicle: Vehicle, archived: Bool) -> some View {
+        VehicleManagementRow(vehicle: vehicle, archived: archived, isSelected: vehicle.id == selectedID,
+                             select: { selectVehicle(vehicle) }, edit: { openEditModal(id: vehicle.id) },
+                             perform: { perform($0, vehicle) })
     }
-    
-    private func confirmDeleteItem() {
-        withAnimation {
-            if let vehicle = vehicles.first(where: {$0.id == vehicleId}) {
-                modelContext.delete(vehicle)
+
+    private func perform(_ action: Vehicle.ArchiveAction, _ vehicle: Vehicle) {
+        do {
+            let wasSelected = selectedID == vehicle.id
+            try vehicle.apply(action, in: modelContext)
+            if wasSelected && action != .restore {
+                archivedSelection()
             }
+        } catch {
+            errorMessage = error.localizedDescription
         }
-        cancelDelete()
     }
-    
-    private func cancelDelete() {
-        vehicleId = nil
-        confirmDelete = false
-    }
-    
+
     private func openEditModal(id: Vehicle.ID) {
         vehicleId = id
         openModal()
@@ -92,7 +85,6 @@ struct VehicleListView: View {
     }
     
     private func openModal() {
-        columnVisibility = .detailOnly
         isEditing = true
     }
     
@@ -101,12 +93,82 @@ struct VehicleListView: View {
         isEditing = false
     }
     
-    private class Model : ObservableObject {
-        var vehicleId: Vehicle.ID?
-    }
 }
 
-#Preview {
-    VehicleListView()
-        .modelContainer(for: Vehicle.self, inMemory: true)
+private struct VehicleManagementRow: View {
+    let vehicle: Vehicle
+    let archived: Bool
+    let isSelected: Bool
+    let select: () -> Void
+    let edit: () -> Void
+    let perform: (Vehicle.ArchiveAction) -> Void
+    @State private var showConfirmation = false
+
+    var body: some View {
+        Group {
+            if archived {
+                HStack {
+                    VehicleListItem(vehicle: vehicle)
+                    Spacer()
+                    Menu {
+                        Button("Restore", systemImage: "arrow.uturn.backward") {
+                            perform(.restore)
+                        }
+                        Button("Delete Permanently", systemImage: "trash", role: .destructive) {
+                            showConfirmation = true
+                        }
+                    } label: {
+                        Label("Actions for \(vehicle.getName())", systemImage: "ellipsis.circle")
+                            .labelStyle(.iconOnly)
+                    }
+                }
+                .selectionDisabled()
+            } else {
+                Button {
+                    select()
+                } label: {
+                    HStack {
+                        VehicleListItem(vehicle: vehicle)
+                        Spacer()
+                        if isSelected {
+                            Image(systemName: "checkmark").foregroundStyle(.tint)
+                                .accessibilityLabel("Current vehicle")
+                        }
+                    }
+                }
+                .buttonStyle(.plain)
+                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                        Button("Archive", systemImage: "archivebox") { showConfirmation = true }
+                            .tint(.orange)
+                        Button("Edit", systemImage: "pencil") { edit() }
+                    }
+                    .contextMenu {
+                        Button("Edit", systemImage: "pencil") { edit() }
+                        Button("Archive", systemImage: "archivebox") { showConfirmation = true }
+                    }
+            }
+        }
+        .confirmationDialog(archived ? "Permanently delete vehicle?" : "Archive vehicle?",
+                            isPresented: $showConfirmation, titleVisibility: .visible) {
+            if archived {
+                Button("Delete Permanently", role: .destructive) { perform(.permanentlyDelete) }
+            } else {
+                Button("Archive Vehicle") { perform(.archive) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            if archived {
+                let count = vehicle.fillUps?.count ?? 0
+                if count == 0 {
+                    Text("This cannot be undone.")
+                } else if count == 1 {
+                    Text("This also deletes 1 fill-up. This cannot be undone.")
+                } else {
+                    Text("This also deletes \(count) fill-ups. This cannot be undone.")
+                }
+            } else {
+                Text("You can restore this vehicle and its fill-ups at any time.")
+            }
+        }
+    }
 }

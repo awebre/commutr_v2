@@ -9,130 +9,179 @@ import SwiftUI
 import SwiftData
 
 struct FillUpsListView: View {
-    @Environment(\.modelContext) private var modelContext
-    
-    let seeMoreLimit = 20
-
+    let vehicle: Vehicle
+    let fullHistory: Bool
+    let draftRow: HomeDraftRow?
+    let openChart: (VehicleChartsView.Metric) -> Void
+    let edit: (FillUp) -> Void
+    let delete: (FillUp) -> Void
     @Query private var fillUps: [FillUp]
-    var edit: (FillUp.ID) -> Void
-    var onToggleShowAll: () -> Void
-    var showAll: Bool
-    
-    @State var confirmDelete = false
-    
-    init(vehicleId: Vehicle.ID, 
-         showAll: Bool,
-         edit: @escaping (FillUp.ID) -> Void,
-         onToggleShowAll: @escaping () -> Void
-    ){
-        let predicate = #Predicate<FillUp> {
-            $0.vehicle?.persistentModelID == vehicleId &&
-            $0.date != nil
-        }
-        var descriptor = FetchDescriptor<FillUp>(predicate: predicate,
-                                                 sortBy: [SortDescriptor(\.date, order: .reverse)])
-        
-        if(!showAll) {
-            descriptor.fetchLimit = seeMoreLimit
-        }
-        
-        _fillUps = Query(descriptor)
+    @State private var fillUpToDelete: FillUp?
+    @ScaledMetric(relativeTo: .body) private var threeRowHeight: CGFloat = 620
+    @ScaledMetric(relativeTo: .caption) private var stationLineHeight: CGFloat = 18
+
+    init(vehicle: Vehicle, fullHistory: Bool, draftRow: HomeDraftRow?, openChart: @escaping (VehicleChartsView.Metric) -> Void,
+         edit: @escaping (FillUp) -> Void, delete: @escaping (FillUp) -> Void) {
+        self.vehicle = vehicle
+        self.fullHistory = fullHistory
+        self.draftRow = draftRow
+        self.openChart = openChart
         self.edit = edit
-        self.onToggleShowAll = onToggleShowAll
-        self.showAll = showAll
+        self.delete = delete
+        let id = vehicle.id
+        _fillUps = Query(filter: #Predicate<FillUp> { $0.vehicle?.persistentModelID == id && $0.date != nil },
+                         sort: [SortDescriptor(\.date, order: .reverse)])
     }
-    
+
     var body: some View {
-        List {
-            Section(footer: SeeMoreButton(showAll: showAll, onToggleShowAll: onToggleShowAll, hideButton: fillUps.count < seeMoreLimit)) {
-                ForEach(fillUps) { fillUp in
-                    VStack {
+        GeometryReader { viewport in
+            list(availableHeight: viewport.size.height)
+        }
+    }
+
+    private func historyLimit(availableHeight: CGFloat) -> Int {
+        let draftSlots = draftRow == nil ? 0 : 1
+        let stationRows = fillUps.prefix(3 - draftSlots).filter { $0.linkedStation != nil }.count
+        let fitsThree = availableHeight >= threeRowHeight + CGFloat(stationRows) * stationLineHeight
+        return (fitsThree ? 3 : 2) - draftSlots
+    }
+
+    private func list(availableHeight: CGFloat) -> some View {
+        ScrollViewReader { proxy in
+            let grouped = Dictionary(grouping: fillUps) { fill in
+                Calendar.current.dateInterval(of: .month, for: fill.date ?? .now)!.start
+            }
+            let months = grouped.keys.sorted(by: >)
+            List {
+                if fullHistory {
+                    ForEach(months, id: \.self) { month in
+                        Section {
+                            rows(grouped[month] ?? [])
+                        } header: { Text(month, format: .dateTime.month(.wide).year()).id(month) }
+                    }
+                } else {
+                    Section {
+                        HomeTrends(fillUps: Array(fillUps.reversed()), openChart: openChart)
+                    } header: {
+                        HStack { Text("Overall averages"); Spacer(); Text("Trends") }
+                    }
+                    Section {
+                        draftRow
+                        rows(Array(fillUps.prefix(historyLimit(availableHeight: availableHeight))))
+                        if fillUps.isEmpty { Text("No fill-ups yet").foregroundStyle(.secondary) }
+                    } header: {
                         HStack {
-                            if let date = fillUp.date{
-                                Text(date, style: .date)
-                                    .font(.title3)
-                                Spacer()
+                            Text("Fill-up history")
+                            Spacer()
+                            if !fillUps.isEmpty {
+                                NavigationLink("See all") {
+                                    VehicleFillUpsCardView(fullHistory: true, vehicle: vehicle)
+                                        .navigationTitle("Fill-up history")
+                                }
                             }
-                            Text("\(String(describing: fillUp.fuelEconomy)) MPG")
-                                .font(.title3)
-                        }.padding(.bottom, 5)
-                        HStack {
-                            if let distance = fillUp.distance,
-                               let distanceUnit = fillUp.distanceUnit {
-                                Text("\(String(describing: distance)) \(distanceUnit == .miles ? "mi" : "km")")
-                                    .font(.subheadline)
-                                Spacer()
-                            } else {
-                                EmptyView()
-                            }
-                            
-                            Text(fillUp.total, format: .currency(code: "USD"))
-                                .font(.subheadline)
                         }
                     }
-                    .swipeActions(edge: .trailing){
-                        Button(){
-                            edit(fillUp.id)
-                        } label: {
-                            Label("Edit", systemImage: "pencil")
-                        }.tint(.accent)
-                    }
-                    .swipeActions(edge: .leading){
-                        Button(){
-                            delete()
-                        } label: {
-                            Label("Delete", systemImage: "trash")
-                        }.tint(.red)
-                    }
-                    .confirmationDialog("Delete this fill up?", isPresented: $confirmDelete) {
-                        Button("Delete this fill up?",
-                               role: .destructive,
-                               action: { confirmDeleteItem(id: fillUp.id) })
-                        Button("Cancel", role: .cancel, action: cancelDelete)
+                }
+            }
+            .toolbar {
+                if fullHistory && months.count > 1 {
+                    Menu("Jump to month", systemImage: "calendar") {
+                        ForEach(months, id: \.self) { month in
+                            Button(month.formatted(.dateTime.month(.wide).year())) { proxy.scrollTo(month, anchor: .top) }
+                        }
                     }
                 }
             }
-        }.animation(.smooth, value: showAll)
-
-    }
-    
-    private func delete() {
-        confirmDelete = true
-    }
-    
-    private func confirmDeleteItem(id: FillUp.ID) {
-        if let fillUp = fillUps.first(where: { $0.id == id }){
-            modelContext.delete(fillUp)
         }
-        confirmDelete = false
+        .confirmationDialog(
+            "Delete this fill up?",
+            isPresented: Binding(
+                get: { fillUpToDelete != nil },
+                set: { if !$0 { fillUpToDelete = nil } }
+            ),
+            presenting: fillUpToDelete
+        ) { fillUp in
+            Button("Delete Fill Up", role: .destructive) { delete(fillUp) }
+            Button("Cancel", role: .cancel) {}
+        } message: { fillUp in
+            if let date = fillUp.date {
+                Text(date, format: .dateTime.month().day().year())
+            }
+        }
     }
-    
-    private func cancelDelete() {
-        confirmDelete = false
+
+    private func rows(_ entries: [FillUp]) -> some View {
+        ForEach(entries, id: \.viewID) { fillUp in
+            VStack {
+                HStack {
+                    if let date = fillUp.date{
+                        Text(date, style: .date)
+                            .font(.title3)
+                        Spacer()
+                    }
+                    Text("\(String(describing: fillUp.fuelEconomy)) MPG")
+                        .font(.title3)
+                }.padding(.bottom, 5)
+                HStack {
+                    if let distance = fillUp.distance,
+                       let distanceUnit = fillUp.distanceUnit {
+                        Text("\(String(describing: distance)) \(distanceUnit == .miles ? "mi" : "km")")
+                            .font(.subheadline)
+                        Spacer()
+                    } else {
+                        EmptyView()
+                    }
+
+                    Text(fillUp.total, format: .currency(code: "USD"))
+                        .font(.subheadline)
+                }
+                if let station = fillUp.linkedStation {
+                    Label(station.name, systemImage: "fuelpump")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            .swipeActions(edge: .trailing){
+                Button(){
+                    edit(fillUp)
+                } label: {
+                    Label("Edit", systemImage: "pencil")
+                }.tint(.accent)
+            }
+            .swipeActions(edge: .leading){
+                Button(){
+                    fillUpToDelete = fillUp
+                } label: {
+                    Label("Delete", systemImage: "trash")
+                }.tint(.red)
+            }
+        }
     }
 }
 
-struct SeeMoreButton: View {
-    var showAll: Bool
-    var onToggleShowAll: () -> Void
-    var hideButton = false
+struct HomeDraftRow: View {
+    let draft: FillUpDraft
+    let resume: () -> Void
 
     var body: some View {
-        VStack {
-            if(hideButton){
-                EmptyView()
-            } else {
-                HStack(){
-                    Spacer()
-                    Button("See \(showAll ? "Less" : "More")", action: onToggleShowAll)
-                    Spacer()
+        Button(action: resume) {
+            HStack {
+                Label("Continue fill-up", systemImage: "pencil")
+                    .font(.headline)
+                Spacer()
+                if let distance = draft.values.distance {
+                    Text("\(distance.formatted()) \(draft.values.distanceUnit == .kilometers ? "km" : "mi")")
+                        .foregroundStyle(.secondary)
                 }
+                Image(systemName: "chevron.right")
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
             }
-            Color.clear.frame(height: 80)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("resume-home-draft")
     }
 }
-
-//#Preview {
-//    FillUpsTopThree()
-//}

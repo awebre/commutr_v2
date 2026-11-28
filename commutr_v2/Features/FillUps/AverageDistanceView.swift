@@ -32,7 +32,7 @@ struct AverageDistanceView: View {
                         VStack {
                             Text("\(String(describing: average()))")
                                 .font(.title)
-                            Text("Average Range")
+                            Text("Average Range (mi)")
                         }.multilineTextAlignment(.center)
                             .padding(20)
                     )
@@ -44,7 +44,7 @@ struct AverageDistanceView: View {
     }
     
     private func average() -> Decimal {
-        let totalDistance = fillUps.map({$0.distance ?? 0}).reduce(0, +)
+        let totalDistance = fillUps.map({$0.values.miles ?? 0}).reduce(0, +)
         let average = totalDistance / Decimal(fillUps.count)
         return MathUtils.round(decimal: average, scale: 2, mode: .bankers)
     }

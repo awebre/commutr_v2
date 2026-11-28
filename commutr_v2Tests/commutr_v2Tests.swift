@@ -5,8 +5,94 @@
 //  Created by Austin Webre on 11/14/23.
 //
 
+import SwiftData
 import XCTest
-@testable import commutr_v2
+@testable import Daily_Commutr
+
+final class PumpDisplayReaderTests: XCTestCase {
+    func testRecoversPumpSaleWhenSecondReadConfirmsTheDigits() throws {
+        // Observations from the Conoco pump photo used to verify the scanner.
+        let sale = line("2864", x: 0.42, y: 0.70, width: 0.12, height: 0.05)
+        let volume = line("7163", x: 0.44, y: 0.68, width: 0.09, height: 0.03)
+        let original = [
+            line("This Sale", x: 0.43, y: 0.74, width: 0.04, height: 0.02),
+            sale, volume,
+            line("Gallons", x: 0.43, y: 0.67, width: 0.04, height: 0.01)
+        ]
+        let supporting = [sale, PumpDisplayReader.Line(text: "7.163", bounds: volume.bounds)]
+
+        let reading = try XCTUnwrap(PumpDisplayReader.interpret(original: original, supporting: supporting))
+        XCTAssertEqual(reading.gallons, Decimal(string: "7.163"))
+        XCTAssertEqual(reading.sale, Decimal(string: "28.64"))
+        XCTAssertEqual(reading.pricePerGallon, Decimal(string: "3.998"))
+        XCTAssertTrue(reading.isPriceEstimated)
+    }
+
+    func testLeavesPriceEmptyWhenTheTotalIsUncertain() throws {
+        let gallons = line("19.186", x: 0.22, y: 0.28, width: 0.55, height: 0.15)
+        let original = [
+            line("This Sale", x: 0.27, y: 0.69, width: 0.28, height: 0.04),
+            line("10 167", x: 0.16, y: 0.42, width: 0.75, height: 0.23),
+            gallons,
+            line("Gallons", x: 0.32, y: 0.16, width: 0.25, height: 0.05)
+        ]
+
+        let reading = try XCTUnwrap(PumpDisplayReader.interpret(original: original, supporting: [gallons]))
+        XCTAssertEqual(reading.gallons, Decimal(string: "19.186"))
+        XCTAssertNil(reading.pricePerGallon)
+    }
+
+    func testRejectsUnconfirmedVolumeEvenWhenVisionReadsItAsANumber() {
+        // Glare caused Vision to read 16.849 as 15.849 in the original photo.
+        let gallons = line("15.849", x: 0.09, y: 0.39, width: 0.62, height: 0.12)
+        let original = [
+            gallons,
+            line("Gallons", x: 0.12, y: 0.27, width: 0.27, height: 0.05)
+        ]
+        let supporting = [PumpDisplayReader.Line(text: "15849", bounds: gallons.bounds)]
+
+        XCTAssertNil(PumpDisplayReader.interpret(original: original, supporting: supporting))
+        let conflictingRead = PumpDisplayReader.Line(text: "16.849", bounds: gallons.bounds)
+        XCTAssertNil(PumpDisplayReader.interpret(original: original, supporting: [conflictingRead, conflictingRead]))
+    }
+
+    func testCroppedVolumeRequiresAgreementAcrossSeparateRenderings() {
+        let correct = PumpDisplayReader.Line(text: "16.849", bounds: .zero)
+        let misread = PumpDisplayReader.Line(text: "15.849", bounds: .zero)
+
+        XCTAssertNil(PumpDisplayReader.agreedAmount(in: [[correct, correct], [correct]],
+                                                    decimalPlaces: 3, minimumVotes: 3))
+        XCTAssertNil(PumpDisplayReader.agreedAmount(in: [[correct], [correct], [correct], [misread], [misread]],
+                                                    decimalPlaces: 3, minimumVotes: 3))
+        XCTAssertEqual(PumpDisplayReader.agreedAmount(in: [[correct], [correct], [correct], [misread]],
+                                                      decimalPlaces: 3, minimumVotes: 3), Decimal(string: "16.849"))
+    }
+
+    func testSplitFinalGallonDigitNeedsAgreementOnTheCompleteValue() {
+        let split = PumpDisplayReader.Line(text: "22.15 1", bounds: .zero)
+        let slash = PumpDisplayReader.Line(text: "22.15 /", bounds: .zero)
+        XCTAssertEqual(PumpDisplayReader.agreedAmount(in: [[split], [split], [split], [slash]],
+                                                      decimalPlaces: 3, minimumVotes: 3), Decimal(string: "22.151"))
+        XCTAssertNil(PumpDisplayReader.agreedAmount(in: [[slash], [slash], [slash]],
+                                                    decimalPlaces: 3, minimumVotes: 3))
+    }
+
+    func testCroppedSaleRestoresCentsWithFullImageOrExplicitDecimalEvidence() {
+        let digits = PumpDisplayReader.Line(text: "10 167", bounds: .zero)
+        let exact = PumpDisplayReader.Line(text: "101.67", bounds: .zero)
+        let truncated = PumpDisplayReader.Line(text: "167", bounds: .zero)
+
+        XCTAssertNil(PumpDisplayReader.agreedSale(in: [[digits], [digits], [digits]], original: truncated))
+        XCTAssertEqual(PumpDisplayReader.agreedSale(in: [[digits], [digits]], original: digits),
+                       Decimal(string: "101.67"))
+        XCTAssertEqual(PumpDisplayReader.agreedSale(in: [[exact], [digits], [digits]], original: truncated),
+                       Decimal(string: "101.67"))
+    }
+
+    private func line(_ text: String, x: CGFloat, y: CGFloat, width: CGFloat, height: CGFloat) -> PumpDisplayReader.Line {
+        PumpDisplayReader.Line(text: text, bounds: CGRect(x: x, y: y, width: width, height: height))
+    }
+}
 
 final class commutr_v2Tests: XCTestCase {
 
@@ -33,4 +119,318 @@ final class commutr_v2Tests: XCTestCase {
         }
     }
 
+}
+
+final class VehicleArchiveTests: XCTestCase {
+    @MainActor
+    func testArchiveRestoreAndDeleteOnlyAffectTheChosenVehicle() throws {
+        let config = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+        let container = try ModelContainer(for: Vehicle.self, FillUp.self, configurations: config)
+        let context = container.mainContext
+        let chosen = Vehicle(make: "Honda", model: "Insight", year: "2019", isPrimary: true)
+        let other = Vehicle(make: "Honda", model: "Insight", year: "2019", isPrimary: false)
+        for (vehicle, miles) in [(chosen, 300), (other, 450)] {
+            context.insert(vehicle)
+            let entry = FillUp(date: .now, distance: Decimal(miles), distanceUnit: .miles,
+                               fuelAmount: 10, fuelUnit: .gallons, pricePerFuelAmount: 3,
+                               priceUnit: .dollars, notes: nil)
+            entry.vehicle = vehicle
+            context.insert(entry)
+        }
+        try context.save()
+        let otherID = other.id
+        try chosen.apply(.permanentlyDelete, in: context)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<Vehicle>()), 2)
+        try chosen.apply(.archive, in: context)
+        XCTAssertNotNil(chosen.archivedAt)
+        XCTAssertNil(other.archivedAt)
+        try chosen.apply(.restore, in: context)
+        XCTAssertNil(chosen.archivedAt)
+        XCTAssertEqual(chosen.fillUps?.first?.distance, 300)
+        XCTAssertEqual(other.fillUps?.first?.distance, 450)
+        try chosen.apply(.archive, in: context)
+        try chosen.apply(.permanentlyDelete, in: context)
+        let check = ModelContext(container)
+        XCTAssertEqual(try check.fetch(FetchDescriptor<Vehicle>()).map(\.id), [otherID])
+        let entries = try check.fetch(FetchDescriptor<FillUp>())
+        XCTAssertEqual(entries.map(\.distance), [450])
+        XCTAssertEqual(entries.first?.vehicle?.id, otherID)
+    }
+}
+
+final class FillUpDistanceTests: XCTestCase {
+    func testMetricDraftAndSavedFillUpUseMilesForUSStatistics() {
+        let fillUp = FillUp(date: nil, distance: 160.9344, distanceUnit: .kilometers,
+                            fuelAmount: 18.92705892, fuelUnit: .liters,
+                            pricePerFuelAmount: nil, priceUnit: nil, notes: nil)
+        XCTAssertEqual(fillUp.values.miles, 100)
+        XCTAssertEqual(fillUp.values.gallons, 5)
+        XCTAssertEqual(fillUp.fuelEconomy, 20)
+        XCTAssertEqual(fillUp.distance, 160.9344)
+    }
+
+    func testLegacyDraftDefaultsToMilesAndUSGallons() {
+        let draft = FillUp.Values(distance: 200, fuelAmount: 10)
+        XCTAssertEqual(draft.miles, 200)
+        XCTAssertEqual(draft.gallons, 10)
+    }
+}
+
+final class StationTotalsTests: XCTestCase {
+    func testStationIdentityBrandGroupingAndVolumeWeightedPrice() throws {
+        func fill(_ id: String?, _ name: String, _ amount: Decimal, _ unit: FuelUnit, _ price: Decimal?) -> FillUp {
+            let entry = FillUp(date: .now, distance: nil, distanceUnit: nil, fuelAmount: amount,
+                               fuelUnit: unit, pricePerFuelAmount: price, priceUnit: .dollars, notes: nil)
+            if let id { entry.linkedStation = Station(GasStation(id: id, name: name, address: id)) }
+            return entry
+        }
+        let entries = [fill("a", "Shell", 2, .gallons, 3),
+                       fill("b", "SHELL #2", 3.785411784, .liters, 1),
+                       fill("a", "Shell", 4, .gallons, nil),
+                       fill("c", "Shelley Market", 1, .gallons, 5),
+                       fill(nil, "", 5, .gallons, 10)]
+        let stations = StationTotals.group(entries, byBrand: false)
+        XCTAssertEqual(stations.count, 3)
+        XCTAssertEqual(stations.first?.visits, 2)
+        let brands = StationTotals.group(entries, byBrand: true)
+        let shell = try XCTUnwrap(brands.first)
+        XCTAssertEqual(shell.name, "Shell")
+        XCTAssertEqual(shell.visits, 3)
+        XCTAssertEqual(NSDecimalNumber(decimal: shell.spend).doubleValue, 9.785411784, accuracy: 0.000001)
+        let price = try XCTUnwrap(shell.averagePrice)
+        XCTAssertEqual(NSDecimalNumber(decimal: price).doubleValue, 3.261803928, accuracy: 0.000001)
+        XCTAssertEqual(brands.last?.name, "Unidentified brand")
+    }
+}
+
+final class LiveScanTriggerTests: XCTestCase {
+    func testJitterAndUnrelatedDetectionsKeepTheOriginalCaptureTimer() {
+        var lock = DisplayScanLock()
+        let digits = CGRect(x: 70, y: 60, width: 80, height: 30)
+        let elsewhere = digits.offsetBy(dx: 120, dy: 110)
+        lock.update(boxes: [digits], now: 0)
+        lock.update(boxes: [elsewhere, digits.offsetBy(dx: 3, dy: 2)], now: 0.4)
+        XCTAssertEqual(lock.anchor, digits)
+        lock.update(boxes: [], now: 0.7)
+        XCTAssertFalse(lock.visible)
+        lock.update(boxes: [digits], now: 0.8)
+        XCTAssertTrue(lock.visible)
+        XCTAssertEqual(lock.anchor, digits)
+        lock.update(boxes: [elsewhere], now: 1)
+        XCTAssertEqual(lock.anchor, elsewhere)
+    }
+}
+
+final class StationMigrationTests: XCTestCase {
+    @MainActor
+    func testUpgradePreservesLegacyVehicleAndFillUp() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = directory.appendingPathComponent("default.store")
+
+        try autoreleasepool {
+            let schema = Schema(VehicleSchemaV1.models)
+            let configuration = ModelConfiguration(schema: schema, url: store, cloudKitDatabase: .none)
+            let container = try ModelContainer(for: schema, configurations: [configuration])
+            let vehicle = VehicleSchemaV1.Vehicle()
+            vehicle.model = "Insight"
+            let entry = VehicleSchemaV1.FillUp()
+            entry.distance = 545
+            entry.distanceUnit = .miles
+            entry.fuelAmount = 9
+            entry.notes = "Before upgrade"
+            entry.vehicle = vehicle
+            container.mainContext.insert(vehicle)
+            container.mainContext.insert(entry)
+            try container.mainContext.save()
+        }
+
+        let schema = Schema(versionedSchema: CurrentVehicleSchema.self)
+        let configuration = ModelConfiguration(schema: schema, url: store, cloudKitDatabase: .none)
+        let upgraded = try ModelContainer(for: schema, migrationPlan: StationMigration.self, configurations: [configuration])
+        let vehicles = try upgraded.mainContext.fetch(FetchDescriptor<Vehicle>())
+        let entries = try upgraded.mainContext.fetch(FetchDescriptor<FillUp>())
+        XCTAssertEqual(vehicles.count, 1)
+        XCTAssertEqual(entries.count, 1)
+        let vehicle = try XCTUnwrap(vehicles.first)
+        let entry = try XCTUnwrap(entries.first)
+        XCTAssertEqual(vehicle.model, "Insight")
+        XCTAssertNil(vehicle.archivedAt)
+        XCTAssertEqual(entry.vehicle?.persistentModelID, vehicle.persistentModelID)
+        XCTAssertEqual(vehicle.fillUps?.first?.persistentModelID, entry.persistentModelID)
+        XCTAssertEqual(entry.distance, 545)
+        XCTAssertEqual(entry.distanceUnit, .miles)
+        XCTAssertEqual(entry.fuelAmount, 9)
+        XCTAssertEqual(entry.notes, "Before upgrade")
+        XCTAssertNil(entry.linkedStation)
+    }
+}
+
+final class SeasonalComparisonTests: XCTestCase {
+    func testMonthlyMetricsUseOnlyRelevantReadingsAndNormalizeUnits() throws {
+        let calendar = Calendar(identifier: .gregorian)
+        let date = calendar.date(from: DateComponents(year: 2025, month: 8, day: 4))
+        func fill(_ distance: Decimal?, _ amount: Decimal?, _ price: Decimal?) -> FillUp {
+            FillUp(date: date, distance: distance, distanceUnit: .miles, fuelAmount: amount,
+                   fuelUnit: .gallons, pricePerFuelAmount: price, priceUnit: nil, notes: nil)
+        }
+        let metricFill = fill(16.09344, 3.785411784, 1)
+        metricFill.distanceUnit = .kilometers
+        metricFill.fuelUnit = .liters
+        let entries = [metricFill, fill(90, 3, 3), fill(50, nil, nil), fill(nil, 2, 4), fill(nil, nil, 5)]
+        let spending = 3.785411784 + 9 + 8
+        let expected: [(VehicleChartsView.Metric, Int, Double)] = [
+            (.range, 3, 50), (.tank, 3, spending / 3), (.price, 3, spending / 6),
+            (.cost, 2, 12.785411784), (.economy, 2, 25)
+        ]
+        for (metric, count, value) in expected {
+            let history = SeasonalComparison(entries, metric: metric, calendar: calendar)
+            let total = try XCTUnwrap(history.totals[.init(year: 2025, number: 8)])
+            XCTAssertEqual(total.count, count, metric.rawValue)
+            XCTAssertEqual(total.value, value, accuracy: 0.00001, metric.rawValue)
+        }
+    }
+
+    func testWeightsByFuelAndLeavesMissingMonthsAsGaps() throws {
+        let calendar = Calendar(identifier: .gregorian)
+        func fill(_ year: Int, _ month: Int, _ miles: Decimal, _ gallons: Decimal) -> FillUp {
+            FillUp(date: calendar.date(from: DateComponents(year: year, month: month, day: 2)),
+                   distance: miles, distanceUnit: .miles, fuelAmount: gallons, fuelUnit: .gallons,
+                   pricePerFuelAmount: nil, priceUnit: nil, notes: nil)
+        }
+        let metric = fill(2025, 1, 16.09344, 3.785411784)
+        metric.distanceUnit = .kilometers
+        metric.fuelUnit = .liters
+        let history = SeasonalComparison([metric, fill(2025, 1, 200, 5), fill(2025, 3, 225, 5),
+                                   fill(2025, 4, 200, 5), fill(2025, 2, 50, 0),
+                                   fill(2025, 2, 0, 5), fill(2024, 1, 150, 5)], metric: .economy, calendar: calendar)
+        XCTAssertEqual(history.years, [2025, 2024])
+        let january = try XCTUnwrap(history.totals[.init(year: 2025, number: 1)])
+        XCTAssertEqual(january.count, 2)
+        XCTAssertEqual(january.value, 35, accuracy: 0.00001)
+        XCTAssertEqual(history.points(for: 2025).map(\.month), [1, 3, 4])
+        XCTAssertEqual(history.points(for: 2025).map(\.segment), [1, 3, 3])
+        XCTAssertEqual(history.points(for: 2024).first?.value, 30)
+    }
+}
+
+@MainActor
+final class BackupRestoreTests: XCTestCase {
+    func testBuild11UpgradeAndRestore() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appendingPathComponent("test.store")
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let date = Date(timeIntervalSinceReferenceDate: 1_234_567)
+        try autoreleasepool {
+            let schema = Schema(versionedSchema: VehicleSchemaV5.self)
+            let config = ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
+            let db = try ModelContainer(for: schema, configurations: [config])
+            let car = VehicleSchemaV5.Vehicle()
+            car.model = "Insight"
+            let station = VehicleSchemaV5.Station(GasStation(id: "test:station", name: "Test station", address: "123 Main"))
+            db.mainContext.insert(car)
+            db.mainContext.insert(station)
+            for _ in 0..<2 {
+                let entry = VehicleSchemaV5.FillUp()
+                entry.distance = 545
+                entry.distanceUnit = .miles
+                entry.date = date
+                entry.notes = "Same receipt details"
+                entry.linkedStation = station
+                entry.vehicle = car
+                db.mainContext.insert(entry)
+            }
+            let archived = VehicleSchemaV5.Vehicle()
+            archived.model = "Accord"
+            archived.archivedAt = date
+            db.mainContext.insert(archived)
+            try db.mainContext.save()
+            let values = FillUp.Values(date: nil, distance: 121, distanceUnit: .miles, fuelAmount: nil,
+                                       fuelUnit: nil, pricePerFuelAmount: nil, priceUnit: nil)
+            let draft = FillUpDraft(vehicleID: car.id, values: values, updated: date)
+            defaults.set(try JSONEncoder().encode([draft]), forKey: FillUpDraft.key)
+        }
+        let schema = Schema(versionedSchema: CurrentVehicleSchema.self)
+        let db = try ModelContainer(for: schema, migrationPlan: StationMigration.self, configurations: [
+            ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
+        ])
+        let source = db.mainContext
+        try VehicleBackup.assignMissingIDs(in: source)
+        let car = try XCTUnwrap(source.fetch(FetchDescriptor<Vehicle>()).first { $0.model == "Insight" })
+        let tanks = try source.fetch(FetchDescriptor<FillUp>())
+        XCTAssertEqual(tanks.count, 2)
+        XCTAssertNotEqual(tanks[0].backupID, tanks[1].backupID)
+        let original = try VehicleBackup(context: source, defaults: defaults)
+        let backup = try JSONDecoder().decode(VehicleBackup.self, from: JSONEncoder().encode(original))
+        XCTAssertEqual(backup.fillUps.count, 2)
+        XCTAssertEqual(backup.vehicles.filter { $0.archivedAt != nil }.count, 1)
+        XCTAssertEqual(backup.drafts.first?.vehicle, car.backupID)
+        func local() throws -> VehicleBackup { try VehicleBackup(context: ModelContext(db), defaults: defaults) }
+        let editedID = try XCTUnwrap(tanks[0].backupID)
+        let removedID = try XCTUnwrap(tanks[1].backupID)
+        tanks[0].distance = 554
+        source.delete(tanks[1])
+        try source.save()
+        let preview = try RestorePreview(backup: backup, local: local())
+        XCTAssertEqual(preview.defaultSelection, [.tank(removedID)])
+        XCTAssertEqual(preview.rows.first { $0.id == .tank(editedID) }?.status, .conflict)
+        try preview.restore(selection: preview.defaultSelection, container: db, defaults: defaults)
+        let after = try local()
+        XCTAssertEqual(after.fillUps.count, 2)
+        XCTAssertEqual(after.fillUps.first { $0.id == editedID }?.values.distance, 554)
+        XCTAssertTrue(after.fillUps.allSatisfy { $0.vehicle == car.backupID && $0.values.station?.id == "test:station" })
+        let again = try RestorePreview(backup: backup, local: after)
+        XCTAssertTrue(again.defaultSelection.isEmpty)
+        try again.restore(selection: [.tank(editedID)], container: db, defaults: defaults)
+        XCTAssertTrue(try RestorePreview(backup: backup, local: local()).rows.allSatisfy { $0.status == .identical })
+
+        let empty = try ModelContainer(for: schema, configurations: [
+            ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+        ])
+        let freshSuite = UUID().uuidString
+        let freshDefaults = try XCTUnwrap(UserDefaults(suiteName: freshSuite))
+        defer { freshDefaults.removePersistentDomain(forName: freshSuite) }
+        let fresh = try RestorePreview(backup: backup, local: VehicleBackup(context: empty.mainContext, defaults: freshDefaults))
+        try fresh.restore(selection: fresh.defaultSelection, container: empty, defaults: freshDefaults)
+        let restored = try VehicleBackup(context: ModelContext(empty), defaults: freshDefaults)
+        XCTAssertEqual(restored.drafts, backup.drafts)
+        XCTAssertTrue(try RestorePreview(backup: backup, local: restored).rows.allSatisfy { $0.status == .identical })
+    }
+
+    func testAmbiguousStaleAndInvalidBackups() throws {
+        let schema = Schema(versionedSchema: CurrentVehicleSchema.self)
+        let db = try ModelContainer(for: schema, configurations: [
+            ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+        ])
+        let ctx = db.mainContext
+        let car = Vehicle(make: "Honda", model: "Insight", year: "2019", isPrimary: true)
+        let tank = FillUp(date: .now, distance: 545, distanceUnit: .miles, fuelAmount: 9, fuelUnit: .gallons,
+                          pricePerFuelAmount: 3, priceUnit: .dollars, notes: nil)
+        ctx.insert(car)
+        ctx.insert(tank)
+        tank.vehicle = car
+        let backup = try VehicleBackup(context: ctx)
+        let originalID = try XCTUnwrap(tank.backupID)
+        tank.backupID = UUID()
+        let review = try RestorePreview(backup: backup, local: VehicleBackup(context: ctx))
+        XCTAssertEqual(review.rows.first { $0.id == .tank(originalID) }?.status, .possible)
+        XCTAssertTrue(review.defaultSelection.isEmpty)
+        tank.distance = 554
+        try ctx.save()
+        XCTAssertThrowsError(try review.restore(selection: [.tank(originalID)], container: db))
+        XCTAssertEqual(try ctx.fetchCount(FetchDescriptor<FillUp>()), 1)
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(backup)) as? [String: Any])
+        json["version"] = 99
+        let unsupported = try JSONDecoder().decode(VehicleBackup.self, from: JSONSerialization.data(withJSONObject: json))
+        XCTAssertThrowsError(try unsupported.validate())
+        json["version"] = 1
+        json["vehicles"] = []
+        let invalid = try JSONDecoder().decode(VehicleBackup.self, from: JSONSerialization.data(withJSONObject: json))
+        XCTAssertThrowsError(try invalid.validate())
+    }
 }
