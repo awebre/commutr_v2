@@ -5,6 +5,8 @@
 //  Created by Austin Webre on 11/14/23.
 //
 
+import AppIntents
+import CoreSpotlight
 import SwiftUI
 import WidgetKit
 import SwiftData
@@ -14,7 +16,7 @@ import CoreData
 
 @main
 struct commutr_v2App: App {
-    private static let sharedModelContainer: ModelContainer = {
+    static let sharedModelContainer: ModelContainer = {
         let schema = Schema(versionedSchema: CurrentVehicleSchema.self)
         #if DEBUG
         let inMemory = ProcessInfo.processInfo.arguments.contains("-inMemoryStore")
@@ -47,6 +49,11 @@ struct commutr_v2App: App {
 
     private var dashboard: some View {
         VehicleNavigationView()
+            .background {
+                if #available(iOS 18.4, *), !ProcessInfo.processInfo.arguments.contains("-inMemoryStore") {
+                    ServiceIndexObserver()
+                }
+            }
             .task {
                 do { try VehicleBackup.assignMissingIDs(in: Self.sharedModelContainer.mainContext) }
                 catch { NSLog("Backup ID assignment failed: %@", error.localizedDescription) }
@@ -106,6 +113,8 @@ private struct VehicleNavigationView: View {
     @State private var chartsOpenedFromHome = false
     @State private var chartTarget: VehicleChartsView.Metric?
     @State private var destination = Destination.home
+    @Environment(\.modelContext) private var context
+    @State private var openedService: VehicleEvent?
     @State private var addingFor: Vehicle?
     @State private var chooseReplacement = false
 
@@ -172,8 +181,19 @@ private struct VehicleNavigationView: View {
                 WidgetCenter.shared.reloadTimelines(ofKind: WidgetDraft.kind)
             }
         }
+        .onContinueUserActivity(CSSearchableItemActionType) { activity in
+            if #available(iOS 18.4, *),
+               let key = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String,
+               let entity = EntityIdentifier(activityIdentifier: key), entity.entityType == ServiceRecordEntity.self,
+               let id = UUID(uuidString: entity.identifier) { showService(id) }
+        }
         .onOpenURL { url in
-            guard url.scheme == "dailycommutr", url.host == "log-fill-up", addingFor == nil else { return }
+            guard url.scheme == "dailycommutr" else { return }
+            if url.host == "service", let id = UUID(uuidString: url.lastPathComponent) {
+                showService(id)
+                return
+            }
+            guard url.host == "log-fill-up", addingFor == nil else { return }
             let key = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "vehicle" }?.value
             let id = key.flatMap { Data(base64Encoded: $0) }.flatMap { try? JSONDecoder().decode(Vehicle.ID.self, from: $0) }
             let shown = resumableDrafts.first { $0.1.id == id }?.1
@@ -185,11 +205,25 @@ private struct VehicleNavigationView: View {
                 destination = .vehicles
             }
         }
+        .sheet(item: $openedService) { event in
+            if let vehicle = event.vehicle, event.serviceVisit != nil {
+                NavigationStack {
+                    ServiceVisitDetail(vehicle: vehicle, event: event)
+                        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { openedService = nil } } }
+                }
+            }
+        }
         .sheet(item: $addingFor) { vehicle in
             NavigationStack {
                 FillUpFormView(mode: .add(vehicle), onClose: { addingFor = nil })
             }
         }
+    }
+
+    private func showService(_ id: UUID) {
+        let query = FetchDescriptor<VehicleEvent>(predicate: #Predicate { $0.eventID == id })
+        guard let event = try? context.fetch(query).first, event.serviceVisit != nil else { return }
+        openedService = event
     }
 
     private var management: some View {
@@ -249,6 +283,11 @@ private struct VehicleNavigationView: View {
                             }
                         }
                         if page == .home {
+                            ToolbarItem(placement: .topBarLeading) {
+                                NavigationLink { AskVehicleView(vehicle: vehicle) } label: {
+                                    Label("Ask Daily Commutr", systemImage: "text.bubble")
+                                }
+                            }
                             ToolbarItem(placement: .topBarTrailing) {
                                 NavigationLink { FailedScansView() } label: {
                                     Label("Failed Scans", systemImage: "tray.full")

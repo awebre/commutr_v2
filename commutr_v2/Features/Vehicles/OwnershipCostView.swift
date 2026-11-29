@@ -2,6 +2,7 @@ import Charts
 import SwiftUI
 
 struct OwnershipCosts {
+    enum Category: String { case all, fuel, service }
     struct Expense {
         let label: String
         let amount: Decimal
@@ -21,20 +22,20 @@ struct OwnershipCosts {
     let unpriced: Int
     var total: Decimal { fuel + service }
 
-    init(vehicle: Vehicle, trackingFrom: Int) {
+    init(vehicle: Vehicle, trackingFrom: Int, through: Int = .max, category: Category = .all) {
         var entries: [Int: [Expense]] = [:]
         var missing = 0
-        for tank in vehicle.fillUps ?? [] {
+        for tank in category == .service ? [] : (vehicle.fillUps ?? []) {
             guard let date = tank.date else { continue }
             let day = VehicleEvent.day(for: date)
-            guard day >= trackingFrom else { continue }
+            guard day >= trackingFrom, day <= through else { continue }
             guard tank.fuelAmount != nil, tank.pricePerFuelAmount != nil else { missing += 1; continue }
             let station = tank.linkedStation?.name ?? ""
             entries[day, default: []].append(Expense(label: station.isEmpty ? "Fill-up" : "Fill-up · " + station,
                                                      amount: tank.total, isService: false))
         }
-        for event in vehicle.events ?? [] {
-            guard event.day >= trackingFrom, let visit = event.serviceVisit else { continue }
+        for event in category == .fuel ? [] : (vehicle.events ?? []) {
+            guard event.day >= trackingFrom, event.day <= through, let visit = event.serviceVisit else { continue }
             guard let invoice = visit.invoiceTotal else { missing += 1; continue }
             entries[event.day, default: []].append(Expense(label: event.label.isEmpty ? "Service visit" : event.label,
                                                            amount: invoice + (visit.cardSurcharge ?? 0), isService: true))

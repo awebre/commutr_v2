@@ -5,6 +5,9 @@
 //  Created by Austin Webre on 11/14/23.
 //
 
+import AppIntents
+import CoreSpotlight
+import FoundationModels
 import PDFKit
 import SwiftData
 import XCTest
@@ -758,5 +761,79 @@ final class OwnershipCostsTests: XCTestCase {
         let truncated = OwnershipCosts(vehicle: vehicle, trackingFrom: 20261128)
         XCTAssertEqual(truncated.total, Decimal(string: "951.96")!)
         XCTAssertEqual(truncated.openingBalance(on: later), 0)
+    }
+}
+
+final class VehicleQuestionTests: XCTestCase {
+    @MainActor func testServiceHistoryKeepsStatusVehicleAndInvoiceSource() throws {
+        let car = Vehicle(make: "Honda", model: "Insight", year: "2019", isPrimary: true)
+        let second = Vehicle(make: "Honda", model: "Accord", year: nil, isPrimary: false)
+        func record(_ day: Int, status: ServiceItem.Status) throws -> VehicleEvent {
+            let event = VehicleEvent(vehicle: car, date: try XCTUnwrap(VehicleEvent.date(for: day)), label: "Shop visit")
+            let visit = ServiceVisit()
+            visit.shop = "Test shop"
+            visit.invoiceTotal = Decimal(string: "885.40")
+            visit.cardSurcharge = Decimal(string: "26.56")
+            let item = ServiceItem(id: UUID())
+            item.name = "Spark plugs"
+            item.status = status
+            visit.items = [item]
+            visit.notes = "Private customer details"
+            event.serviceVisit = visit
+            return event
+        }
+        let ordered = try record(20261128, status: .ordered)
+        let done = try record(20241012, status: .performed)
+        car.events = [ordered, done]
+        let lookup = VehicleQuestionPlan(lookup: .service, topic: "spark plug")
+        let answer = VehicleQuestions.answer(lookup, about: car)
+        XCTAssertTrue(answer.text.contains("Parts ordered"))
+        guard case .visit(let id) = answer.source else { return XCTFail("Missing visit link") }
+        XCTAssertEqual(id, ordered.eventID)
+        XCTAssertNil(VehicleQuestions.answer(lookup, about: second).source)
+        let completed = VehicleQuestions.answer(.init(lookup: .lastPerformed, topic: "spark plugs"), about: car)
+        guard case .visit(let lastID) = completed.source else { return XCTFail("Missing completed service") }
+        XCTAssertEqual(lastID, done.eventID)
+        let total = VehicleQuestions.answer(.init(lookup: .visitTotal, previousVisit: true), about: car, previous: id)
+        XCTAssertTrue(total.text.contains("$911.96"))
+        let spend = VehicleQuestions.answer(.init(lookup: .spending, start: 20261101, end: 20261130), about: car)
+        XCTAssertTrue(spend.text.contains("$911.96"))
+        XCTAssertFalse(spend.text.contains("1,823"))
+        if #available(iOS 18.4, *) {
+            let entry = ServiceRecordEntity(fact: try XCTUnwrap(ServiceFact(ordered)))
+            XCTAssertEqual(entry.id, id)
+            XCTAssertTrue(entry.attributeSet.textContent?.contains("Parts ordered") == true)
+            XCTAssertFalse(entry.summary.contains("Private customer"))
+        }
+    }
+
+    @MainActor func testSpotlightIndexesAndRemovesServiceEntity() async throws {
+        guard #available(iOS 18.4, *) else { throw XCTSkip("Indexed entities require iOS 18.4") }
+        let car = Vehicle(make: "Test", model: "Vehicle", year: nil, isPrimary: false)
+        let event = VehicleEvent(vehicle: car, date: .now, label: "Test service")
+        event.serviceVisit = ServiceVisit()
+        let record = ServiceRecordEntity(fact: try XCTUnwrap(ServiceFact(event)))
+        let url = await record.urlRepresentation
+        XCTAssertEqual(url?.lastPathComponent.lowercased(), event.eventID.uuidString.lowercased())
+        let index = CSSearchableIndex(name: "CommutrTestVisits")
+        try await index.indexAppEntities([record])
+        try await index.deleteAppEntities(identifiedBy: [record.id], ofType: ServiceRecordEntity.self)
+    }
+
+    @MainActor func testNaturalLanguageOnAvailableModel() async throws {
+        guard #available(iOS 26.0, *), SystemLanguageModel.default.availability == .available else {
+            throw XCTSkip("On-device model unavailable in this test runtime")
+        }
+        let car = Vehicle(make: "Honda", model: "Insight", year: "2019", isPrimary: false)
+        let event = VehicleEvent(vehicle: car, date: .now, label: "Maintenance")
+        let visit = ServiceVisit()
+        let item = ServiceItem(id: UUID())
+        item.name = "Spark plugs"
+        item.status = .ordered
+        visit.items = [item]
+        event.serviceVisit = visit
+        car.events = [event]
+        let reply = try await VehicleQuestions.ask("Did the shop replace the spark plugs on my Insight?", about: car)
+        XCTAssertTrue(reply.text.contains("Parts ordered"), reply.text)
     }
 }

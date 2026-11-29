@@ -51,6 +51,9 @@
 		F1A402762C00FA3200000022 /* ServiceVisit.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A402762C00FA3200000021 /* ServiceVisit.swift */; };
 		F1A402762C00FA3200000032 /* ServiceHistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A402762C00FA3200000031 /* ServiceHistoryView.swift */; };
 		F1A402762C00FC2400000032 /* OwnershipCostView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A402762C00FC2400000031 /* OwnershipCostView.swift */; };
+		F1A402762C10AA3100000032 /* VehicleQuestions.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A402762C10AA3100000031 /* VehicleQuestions.swift */; };
+		F1A402762C10AA3200000032 /* AskVehicleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A402762C10AA3200000031 /* AskVehicleView.swift */; };
+		F1A402762C10AA3300000032 /* VehicleQuestionIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A402762C10AA3300000031 /* VehicleQuestionIntents.swift */; };
 		F1A402762C00FB1300000032 /* ServiceShopPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A402762C00FB1300000031 /* ServiceShopPicker.swift */; };
 		F1A402762C00FB1100000032 /* ServiceSheetReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A402762C00FB1100000031 /* ServiceSheetReader.swift */; };
 		F1A402762C00FB1200000032 /* ServiceSheetImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A402762C00FB1200000031 /* ServiceSheetImport.swift */; };
@@ -148,6 +151,9 @@
 		F1A402762C00FA3200000021 /* ServiceVisit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServiceVisit.swift; sourceTree = "<group>"; };
 		F1A402762C00FA3200000031 /* ServiceHistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServiceHistoryView.swift; sourceTree = "<group>"; };
 		F1A402762C00FC2400000031 /* OwnershipCostView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OwnershipCostView.swift; sourceTree = "<group>"; };
+		F1A402762C10AA3100000031 /* VehicleQuestions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleQuestions.swift; sourceTree = "<group>"; };
+		F1A402762C10AA3200000031 /* AskVehicleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AskVehicleView.swift; sourceTree = "<group>"; };
+		F1A402762C10AA3300000031 /* VehicleQuestionIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleQuestionIntents.swift; sourceTree = "<group>"; };
 		F1A402762C00FB1300000031 /* ServiceShopPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServiceShopPicker.swift; sourceTree = "<group>"; };
 		F1A402762C00FB1100000031 /* ServiceSheetReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServiceSheetReader.swift; sourceTree = "<group>"; };
 		F1A402762C00FB1200000031 /* ServiceSheetImport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServiceSheetImport.swift; sourceTree = "<group>"; };
@@ -327,6 +333,9 @@
 				F1A402762C00FA3200000021 /* ServiceVisit.swift */,
 				F1A402762C00FA3200000031 /* ServiceHistoryView.swift */,
 				F1A402762C00FC2400000031 /* OwnershipCostView.swift */,
+				F1A402762C10AA3100000031 /* VehicleQuestions.swift */,
+				F1A402762C10AA3200000031 /* AskVehicleView.swift */,
+				F1A402762C10AA3300000031 /* VehicleQuestionIntents.swift */,
 				F1A402762C00FB1300000031 /* ServiceShopPicker.swift */,
 				F1A402762C00FB1100000031 /* ServiceSheetReader.swift */,
 				F1A402762C00FB1200000031 /* ServiceSheetImport.swift */,
@@ -523,6 +532,9 @@
 				F1A402762C00FA3200000022 /* ServiceVisit.swift in Sources */,
 				F1A402762C00FA3200000032 /* ServiceHistoryView.swift in Sources */,
 				F1A402762C00FC2400000032 /* OwnershipCostView.swift in Sources */,
+				F1A402762C10AA3100000032 /* VehicleQuestions.swift in Sources */,
+				F1A402762C10AA3200000032 /* AskVehicleView.swift in Sources */,
+				F1A402762C10AA3300000032 /* VehicleQuestionIntents.swift in Sources */,
 				F1A402762C00FB1300000032 /* ServiceShopPicker.swift in Sources */,
 				F1A402762C00FB1100000032 /* ServiceSheetReader.swift in Sources */,
 				F1A402762C00FB1200000032 /* ServiceSheetImport.swift in Sources */,

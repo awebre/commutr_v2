@@ -149,6 +149,22 @@ final class commutr_v2UITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Fill-up history"].exists)
     }
 
+    func testAskAboutCurrentVehicleWithoutModel() {
+        let app = XCUIApplication()
+        app.launchArguments.append("-inMemoryStore")
+        app.launch()
+        app.buttons["Add Vehicle"].tap()
+        app.textFields["Make"].tap()
+        app.textFields["Make"].typeText("Honda")
+        app.buttons["Save"].tap()
+        app.tabBars.buttons["Home"].tap()
+        app.buttons["Ask Daily Commutr"].tap()
+        let sample = app.buttons["What was my last fill-up?"]
+        XCTAssertTrue(sample.waitForExistence(timeout: 5))
+        sample.tap()
+        XCTAssertTrue(app.staticTexts["No fill-up recorded for that period."].waitForExistence(timeout: 5))
+    }
+
     func testServiceHistoryIsIndependentOfActiveVehicleAndChartVisibility() {
         let app = XCUIApplication()
         app.launchArguments.append("-inMemoryStore")
