@@ -39,7 +39,7 @@ struct VehicleChartsView: View {
     }
 
     private var end: Date {
-        [fillUps.last?.date, events.first.flatMap { VehicleEvent.date(for: $0.day) }].compactMap { $0 }.max() ?? .now
+        [fillUps.last?.date, vehicleEvents.first.flatMap { VehicleEvent.date(for: $0.day) }].compactMap { $0 }.max() ?? .now
     }
     private var start: Date? { range.months.flatMap { Calendar.current.date(byAdding: .month, value: -$0, to: end) } }
     private var history: [FillUp] {
@@ -96,7 +96,7 @@ struct VehicleChartsView: View {
     }
 
     @ViewBuilder private var charts: some View {
-        if fillUps.isEmpty {
+        if fillUps.isEmpty && !vehicleEvents.contains(where: { $0.serviceVisit != nil }) {
             ContentUnavailableView("No fill-ups yet", systemImage: "chart.xyaxis.line",
                                    description: Text("Add a fill-up on Home to see this vehicle’s charts."))
         } else {
@@ -111,10 +111,13 @@ struct VehicleChartsView: View {
                             ForEach(VerticalScale.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                         }
                         .pickerStyle(.menu)
-                        ForEach(Metric.homeAverages + [.cost], id: \.self) { metric in
-                            card(for: metric, history: history).id(metric)
+                        if !fillUps.isEmpty {
+                            ForEach(Metric.homeAverages + [.cost], id: \.self) { metric in
+                                card(for: metric, history: history).id(metric)
+                            }
                         }
-                        StationComparison(history: history)
+                        OwnershipCostView(vehicle: vehicle, start: start, end: end, zeroScale: scale == .zero)
+                        if !fillUps.isEmpty { StationComparison(history: history) }
                     }
                     .padding()
                 }

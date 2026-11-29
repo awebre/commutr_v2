@@ -15,6 +15,7 @@ struct ServiceHistoryView: View {
 
     var body: some View {
         List {
+            Section { OwnershipCostView(vehicle: vehicle, summary: true) }
             Section("Service history") {
                 if visits.isEmpty { Text("No service visits yet").foregroundStyle(.secondary) }
                 ForEach(visits) { event in

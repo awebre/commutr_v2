@@ -731,3 +731,32 @@ final class ServiceSheetReaderTests: XCTestCase {
         XCTAssertThrowsError(try ServiceSheetReader.read([page("1234"), page("5678")]))
     }
 }
+
+final class OwnershipCostsTests: XCTestCase {
+    func testRunningTotalIncludesHiddenServiceOnceAndCarriesBalanceIntoRange() throws {
+        let vehicle = Vehicle(make: "Honda", model: "Insight", year: nil, isPrimary: true)
+        let earlier = try XCTUnwrap(VehicleEvent.date(for: 20261001))
+        let later = try XCTUnwrap(VehicleEvent.date(for: 20261128))
+        func tank(_ date: Date, _ price: Decimal?) -> FillUp {
+            FillUp(date: date, distance: nil, distanceUnit: nil, fuelAmount: 10, fuelUnit: .gallons,
+                   pricePerFuelAmount: price, priceUnit: .dollars, notes: nil)
+        }
+        vehicle.fillUps = [tank(later, 4), tank(earlier, 3), tank(later, nil)]
+        let event = VehicleEvent(vehicle: vehicle, date: later, label: "Maintenance")
+        let visit = ServiceVisit()
+        visit.invoiceTotal = Decimal(string: "885.40")!
+        visit.cardSurcharge = Decimal(string: "26.56")!
+        visit.tax = Decimal(string: "74.22")!
+        event.serviceVisit = visit
+        vehicle.events = [event]
+        let costs = OwnershipCosts(vehicle: vehicle, trackingFrom: 0)
+        XCTAssertEqual(costs.days.map(\.balance), [30, Decimal(string: "981.96")!])
+        XCTAssertEqual(costs.days.last?.expenses.count, 2)
+        XCTAssertEqual(costs.openingBalance(on: later), 30)
+        XCTAssertEqual(costs.service, Decimal(string: "911.96")!)
+        XCTAssertEqual(costs.unpriced, 1)
+        let truncated = OwnershipCosts(vehicle: vehicle, trackingFrom: 20261128)
+        XCTAssertEqual(truncated.total, Decimal(string: "951.96")!)
+        XCTAssertEqual(truncated.openingBalance(on: later), 0)
+    }
+}

@@ -119,6 +119,10 @@ final class commutr_v2UITests: XCTestCase {
             NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", "10 ¢/mi", "1 fill-up")
         ).firstMatch.exists)
         app.navigationBars["Seasonal cost per mile"].buttons.element(boundBy: 0).tap()
+        let recordedCosts = app.staticTexts["Recorded ownership costs"]
+        for _ in 0..<4 where !recordedCosts.isHittable { app.swipeUp() }
+        XCTAssertTrue(recordedCosts.isHittable)
+        XCTAssertTrue(app.staticTexts["Spent in range $30.00"].exists)
         tabs.buttons["Home"].tap()
         for (stat, chart, title, value) in [
             ("Range", "Range · mi", "Seasonal range", "300 mi"),
@@ -161,6 +165,12 @@ final class commutr_v2UITests: XCTestCase {
             tabs.buttons["Vehicles"].tap()
         }
         app.buttons.containing(.staticText, identifier: " Mazda ").firstMatch.tap()
+        app.buttons["ownership-cost-summary"].tap()
+        XCTAssertTrue(app.navigationBars["Ownership costs"].waitForExistence(timeout: 5))
+        app.buttons["Tracking from first entry"].tap()
+        XCTAssertTrue(app.switches["Use a starting date"].exists)
+        app.buttons["Done"].tap()
+        app.navigationBars["Ownership costs"].buttons.element(boundBy: 0).tap()
         app.buttons["Add service visit"].tap()
         app.buttons["Import service sheets"].tap()
         XCTAssertTrue(app.buttons["Choose page photos"].waitForExistence(timeout: 5))
