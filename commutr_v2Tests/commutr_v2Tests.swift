@@ -820,6 +820,21 @@ final class VehicleQuestionTests: XCTestCase {
         try await index.deleteAppEntities(identifiedBy: [record.id], ofType: ServiceRecordEntity.self)
     }
 
+    @MainActor func testEverySuggestionUsesQuestionInterpreter() async throws {
+        let vehicle = Vehicle(make: "Honda", model: "Insight", year: nil, isPrimary: true)
+        let previous = UUID()
+        var submitted: [String] = []
+        for question in AskVehicleView.suggestions {
+            _ = try await VehicleQuestions.ask(question, about: vehicle, previous: previous) { text, car, visit in
+                submitted.append(text)
+                XCTAssertTrue(car === vehicle)
+                XCTAssertEqual(visit, previous)
+                return VehicleQuestionPlan(lookup: .unsupported)
+            }
+        }
+        XCTAssertEqual(submitted, AskVehicleView.suggestions)
+    }
+
     @MainActor func testNaturalLanguageOnAvailableModel() async throws {
         guard #available(iOS 26.0, *), SystemLanguageModel.default.availability == .available else {
             throw XCTSkip("On-device model unavailable in this test runtime")

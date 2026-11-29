@@ -74,9 +74,9 @@ struct VehicleQuestionPlan {
 @available(iOS 26.0, *)
 @Generable
 private struct ClassifiedVehicleQuestion {
-    @Guide(description: "Choose one supported record lookup.", .anyOf(["service", "lastPerformed", "visitTotal", "latestFill", "spending", "unsupported"]))
+    @Guide(description: "Choose one supported record lookup.", .anyOf(["service", "lastPerformed", "visitTotal", "latestFill", "fuelSpending", "serviceSpending", "combinedSpending", "unsupported"]))
     var lookup: String
-    @Guide(description: "Short part or service noun from the question, e.g. spark plugs or battery. Empty for a whole visit.")
+    @Guide(description: "Copy the exact part or maintenance item named in the question. Return an empty string for whole visits, spending, and fill-ups. Never supply an example item.")
     var topic: String
     @Guide(description: "True only when referring to the previously shown visit.")
     var previousVisit: Bool
@@ -86,48 +86,47 @@ private struct ClassifiedVehicleQuestion {
     var startDay: Int
     @Guide(description: "Inclusive end as Gregorian YYYYMMDD, or 0 if unbounded.")
     var endDay: Int
-    @Guide(description: "Spending category.", .anyOf(["all", "fuel", "service"]))
-    var category: String
 }
 
 enum VehicleQuestions {
-    static let suggestions = ["What was done at my last service?", "How much have I spent on fuel and service?", "What was my last fill-up?"]
-
     @MainActor
-    static func ask(_ question: String, about vehicle: Vehicle, previous: UUID? = nil) async throws -> VehicleAnswer {
+    static func ask(_ question: String, about vehicle: Vehicle, previous: UUID? = nil,
+                    resolve: @MainActor (String, Vehicle, UUID?) async throws -> VehicleQuestionPlan? = resolveQuestion) async throws -> VehicleAnswer {
         let text = question.trimmingCharacters(in: .whitespacesAndNewlines)
-        var plan: VehicleQuestionPlan
-        if let index = suggestions.firstIndex(where: { $0.caseInsensitiveCompare(text) == .orderedSame }) {
-            plan = VehicleQuestionPlan(lookup: [.service, .spending, .latestFill][index])
-        } else if #available(iOS 26.0, *), SystemLanguageModel.default.availability == .available {
-            do {
-                plan = try await interpret(text, vehicleName: vehicle.getName(), hasPrevious: previous != nil)
-            } catch {
-                try Task.checkCancellation()
-                guard let offline = simpleLookup(text, about: vehicle, previous: previous) else { throw error }
-                plan = offline
-            }
-        } else if let offline = simpleLookup(text, about: vehicle, previous: previous) {
-            plan = offline
-        } else {
-            return VehicleAnswer(text: "Free-form questions need Apple Intelligence available on this device. Try one of the suggested questions.")
+        guard let plan = try await resolve(text, vehicle, previous) else {
+            return VehicleAnswer(text: "Apple Intelligence is unavailable on this device. Check Apple Intelligence in Settings and try again.")
         }
         try Task.checkCancellation()
         return answer(plan, about: vehicle, previous: previous)
     }
 
+    @MainActor
+    private static func resolveQuestion(_ text: String, vehicle: Vehicle, previous: UUID?) async throws -> VehicleQuestionPlan? {
+        if #available(iOS 26.0, *), SystemLanguageModel.default.availability == .available {
+            do {
+                return try await interpret(text, vehicleName: vehicle.getName(), hasPrevious: previous != nil)
+            } catch {
+                try Task.checkCancellation()
+                guard let offline = simpleLookup(text, about: vehicle, previous: previous) else { throw error }
+                return offline
+            }
+        }
+        return simpleLookup(text, about: vehicle, previous: previous)
+    }
+
     @available(iOS 26.0, *)
     static func interpret(_ text: String, vehicleName: String, hasPrevious: Bool) async throws -> VehicleQuestionPlan {
         let session = LanguageModelSession(instructions: """
-            Classify the user's question for the selected vehicle. Use only these read-only operations.
-            "Did they change the spark plugs?" → service, topic "spark plugs". Return the actual disposition.
-            "When was my battery last replaced?" → lastPerformed, topic "battery".
-            "What did my last visit cost?" → visitTotal, empty topic. "How much did that visit cost with fees?" → visitTotal, previousVisit true, empty topic.
-            "How much did I spend on gas in October?" → spending, category fuel. Spending over a period always uses spending.
-            "What was my last tank?" → latestFill. This operation describes one fill-up.
-            "What work was done last time?" → service with empty topic. "What about the plugs at that visit?" refers to the previousVisit.
-            Dates in vehicle names are never date restrictions. Only produce a calendar range when the user explicitly gives one.
-            Set unsupported for other vehicles, advice, estimates, comparisons, or questions outside these capabilities.
+            Select the operation which answers the question using the selected vehicle's saved records.
+            Classify spending by what was purchased: fuelSpending for gas only, serviceSpending for maintenance only, combinedSpending for both or overall spending. Use latestFill only for one transaction.
+            visitTotal: entire invoice for one service visit, with card fee. Omit topic for a whole visit.
+            latestFill: details of a single fill-up.
+            Money spent on gas during a month is fuelSpending. Fuel plus repairs across all history is combinedSpending.
+            lastPerformed: "When did I replace my battery?" uses lastPerformed. WHEN a requested repair/replacement was last performed. Copy the named item into topic.
+            service: work recorded at one visit, including its disposition. For a general service history question, leave topic empty.
+            A follow-up about that same visit has previousVisit true. Otherwise it is false.
+            Use unsupported for other vehicles, advice, estimates, comparisons or unsupported measurements.
+            Use calendar dates only if explicitly requested. A vehicle's model year is never a date restriction.
             """)
         let request = "Selected vehicle: \(vehicleName). Today (YYYYMMDD): \(VehicleEvent.day(for: .now)). Prior visit available: \(hasPrevious).\nQuestion: \(text.prefix(1000))"
         let parsed = try await session.respond(to: request, generating: ClassifiedVehicleQuestion.self,
@@ -138,10 +137,22 @@ enum VehicleQuestions {
         if mentionsCalendar(questionWithoutVehicleName), !dated || (parsed.startDay == 0 && parsed.endDay == 0) {
             return VehicleQuestionPlan(lookup: .unsupported)
         }
-        let lookup = VehicleQuestionPlan.Lookup(rawValue: parsed.lookup) ?? .unsupported
+        let lookup: VehicleQuestionPlan.Lookup
+        let category: String
+        switch parsed.lookup {
+        case "fuelSpending": (lookup, category) = (.spending, "fuel")
+        case "serviceSpending": (lookup, category) = (.spending, "service")
+        case "combinedSpending": (lookup, category) = (.spending, "all")
+        default: (lookup, category) = (VehicleQuestionPlan.Lookup(rawValue: parsed.lookup) ?? .unsupported, "all")
+        }
+        // A spending lookup must retain both categories when the question explicitly joins them.
+        let fuel = #"(?:fuel|gas|gasoline|fill[- ]?ups?)"#
+        let service = #"(?:service|maintenance|repairs?)"#
+        let both = #"\b(?:\#(fuel)\s*(?:and|plus|&)\s*\#(service)|\#(service)\s*(?:and|plus|&)\s*\#(fuel))\b"#
+        let combined = lookup == .spending && text.range(of: both, options: [.regularExpression, .caseInsensitive]) != nil
         return VehicleQuestionPlan(lookup: lookup, topic: lookup == .visitTotal && parsed.previousVisit ? "" : parsed.topic,
                                    start: dated ? parsed.startDay : 0, end: dated && parsed.endDay != 0 ? parsed.endDay : .max,
-                                   previousVisit: parsed.previousVisit, category: parsed.category)
+                                   previousVisit: parsed.previousVisit, category: combined ? "all" : category)
     }
 
     private static func mentionsCalendar(_ text: String) -> Bool {
@@ -180,9 +191,11 @@ enum VehicleQuestions {
         switch plan.lookup {
         case .service, .lastPerformed, .visitTotal:
             let topic = plan.topic.trimmingCharacters(in: .whitespacesAndNewlines)
-            let words = topic.lowercased().split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init)
+            let ignored = ["my", "the", "a", "an", "replace", "replaced"]
+            let words = topic.lowercased().split(whereSeparator: { !$0.isLetter && !$0.isNumber })
+                .map(String.init).filter { !ignored.contains($0) }
             func matches(_ name: String) -> Bool {
-                words.allSatisfy { word in
+                (topic.isEmpty || !words.isEmpty) && words.allSatisfy { word in
                     name.localizedStandardContains(word.count > 3 && word.hasSuffix("s") ? String(word.dropLast()) : word)
                 }
             }

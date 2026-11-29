@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct AskVehicleView: View {
+    static let suggestions = ["What was done at my last service?", "How much have I spent on fuel and service?", "What was my last fill-up?"]
+
     let vehicle: Vehicle
     @State private var question = ""
     @State private var asked = ""
@@ -55,7 +57,7 @@ struct AskVehicleView: View {
                 }
             }
             Section("Try asking") {
-                ForEach(VehicleQuestions.suggestions, id: \.self) { sample in
+                ForEach(Self.suggestions, id: \.self) { sample in
                     Button(sample) { submit(sample) }.disabled(busy)
                 }
             }
@@ -82,7 +84,7 @@ struct AskVehicleView: View {
                 else { previousVisit = nil }
             } catch {
                 if !Task.isCancelled {
-                    answer = VehicleAnswer(text: "Couldn’t interpret that question on this device. Try rephrasing it or choosing a suggested question.")
+                    answer = VehicleAnswer(text: "Apple Intelligence couldn’t finish this question. Try again.")
                     question = text
                 }
             }

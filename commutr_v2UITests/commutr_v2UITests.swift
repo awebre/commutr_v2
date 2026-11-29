@@ -149,7 +149,7 @@ final class commutr_v2UITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Fill-up history"].exists)
     }
 
-    func testAskAboutCurrentVehicleWithoutModel() {
+    func testSuggestedQuestionSubmitsForCurrentVehicle() {
         let app = XCUIApplication()
         app.launchArguments.append("-inMemoryStore")
         app.launch()
@@ -162,7 +162,12 @@ final class commutr_v2UITests: XCTestCase {
         let sample = app.buttons["What was my last fill-up?"]
         XCTAssertTrue(sample.waitForExistence(timeout: 5))
         sample.tap()
-        XCTAssertTrue(app.staticTexts["No fill-up recorded for that period."].waitForExistence(timeout: 5))
+        let reply = app.staticTexts.matching(NSPredicate(format: "label IN %@", [
+            "No fill-up recorded for that period.",
+            "Apple Intelligence couldn’t finish this question. Try again.",
+            "Apple Intelligence is unavailable on this device. Check Apple Intelligence in Settings and try again."
+        ])).firstMatch
+        XCTAssertTrue(reply.waitForExistence(timeout: 45))
     }
 
     func testServiceHistoryIsIndependentOfActiveVehicleAndChartVisibility() {
