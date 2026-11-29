@@ -31,6 +31,8 @@ enum ServiceSheetReader {
         var invoice: String?
         var total: Decimal?
         var tax: Decimal?
+        var cardSurcharge: Decimal?
+        var unverifiedPaymentDifference: Decimal?
         var items: [Item] = []
         var notes: [String] = []
         var warnings: [String] = []
@@ -76,15 +78,80 @@ enum ServiceSheetReader {
             .compactMap { match(pattern, $0.text) }.first
     }
 
-    private static func lineItem(key: String, total: Cell, cells: [Cell]) -> Item {
+    private static func invoiceItems(_ cells: [Cell]) -> [Item] {
+        var totals: [String: Cell] = [:]
+        var headers: [String: Cell] = [:]
+        let tableTop = cells.first { match(#"LINE\s+OPCODE|TECH\s+TYPE\s+HOURS"#, $0.text) != nil }?.y
+        let tableBottom = cells.filter { match(#"^(?:ARBITRATION REQUIRED|ESTIMATE\s*:|CUSTOMER PAY SHOP CHARGE)"#, $0.text) != nil }
+            .map(\.y).min() ?? 1
+        for cell in cells {
+            if let label = match(#"TOTAL\s*LINE\s*[A-Z]\b"#, cell.text), let letter = label.last {
+                totals[String(letter).uppercased()] = cell
+            } else if match(#"TOTAL\s*LINE\s*$"#, cell.text) != nil {
+                // Vision sometimes puts the letter in its own observation.
+                let letter = cells.filter { $0.x > cell.x && $0.box.minX - cell.box.maxX < 0.05 &&
+                    cell.rowDistance(to: $0) < 0.008 && match(#"^[A-Z]\s*[:.]?$"#, $0.text) != nil }
+                    .min { $0.x < $1.x }
+                if let key = letter?.text.first { totals[String(key).uppercased()] = cell }
+            }
+        }
+        for cell in cells where cell.box.minX < 0.30 && cell.y < tableBottom {
+            guard let prefix = match(#"^[A-Z](?=\s|\*|$)"#, cell.text) else { continue }
+            let key = prefix.uppercased()
+            if let total = totals[key] {
+                guard cell.y < total.y else { continue }
+            } else {
+                // A missing footer is recoverable when a lettered header is visibly in
+                // the operation column. Exclude surrounding prose and table headings.
+                guard let tableTop, cell.y >= tableTop - 0.003, cell.box.minX < 0.22 else { continue }
+            }
+            if cell.y < (headers[key]?.y ?? .infinity) { headers[key] = cell }
+        }
+        let printedTotals = totals.values.compactMap { label in
+            cells.filter { $0.x > label.box.maxX && money($0.text) != nil && label.rowDistance(to: $0) < 0.009 }
+                .min { label.rowDistance(to: $0) < label.rowDistance(to: $1) }
+        }
+        let columns = printedTotals.map(\.x).sorted()
+        let totalColumn = columns.isEmpty ? nil : columns[columns.count / 2]
+        return Set(totals.keys).union(headers.keys).sorted().map { key in
+            let header = headers[key]
+            let nextY = headers.values.filter { $0.y > (header?.y ?? 1) }.map(\.y).min() ?? tableBottom
+            return lineItem(key: key, header: header, total: totals[key], end: nextY, totalColumn: totalColumn, cells: cells)
+        }
+    }
+
+    private static func breakdownTotal(in cells: [Cell], totalColumn: CGFloat?) -> Decimal? {
+        // Other invoice lines locate the total column. The labelled cost breakdown
+        // locates the row even if Vision lost the entire TOTAL LINE heading.
+        let labels = cells.filter { match(#"\b(?:PARTS|LABOR|OTHER)\s*:"#, $0.text) != nil }
+        guard let anchor = labels.max(by: { $0.x < $1.x }) else { return nil }
+        let slope = labels.filter { $0.slope != 0 }.map(\.slope).sorted()
+        let tilt = slope.isEmpty ? anchor.slope : slope[slope.count / 2]
+        let row = cells.filter { abs($0.y - anchor.y - tilt * ($0.x - anchor.x)) < 0.0065 }.sorted { $0.x < $1.x }
+        let text = row.map(\.text).joined(separator: " ")
+        let components = ["PARTS", "LABOR", "OTHER"].compactMap { label -> Decimal? in
+            guard let field = match(label + #"\s*:\s*\$?-?[\d,]+\.\d{2}\b"#, text),
+                  let value = field.components(separatedBy: ":").last else { return nil }
+            return money(value)
+        }
+        if components.count == 3 { return components.reduce(0, +) }
+        guard let totalColumn else { return nil }
+        let amounts = row.filter { abs($0.x - totalColumn) < 0.035 }.compactMap { money($0.text) }
+        return amounts.count == 1 ? amounts[0] : nil
+    }
+
+    private static func lineItem(key: String, header: Cell?, total: Cell?, end: CGFloat, totalColumn: CGFloat?, cells: [Cell]) -> Item {
         let prefix = "^" + key + #"(?=\s|\*|$)\**\s*"#
-        let header = cells.filter { $0.box.minX < 0.3 && $0.y < total.y && match(prefix, $0.text) != nil }
-            .max { $0.y < $1.y }
+        var price = total.flatMap { amount(beside: $0, in: cells) }
         guard let header else {
-            return Item(key: key, name: "Invoice line " + key, price: amount(beside: total, in: cells), status: .unconfirmed)
+            return Item(key: key, name: "Invoice line " + key, price: price, status: .unconfirmed)
+        }
+        let section = cells.filter { $0.y >= header.y - 0.003 && $0.y < end }
+        if price == nil {
+            price = breakdownTotal(in: section, totalColumn: totalColumn)
         }
         let titleCells = cells.filter {
-            $0.box.minX < 0.8 && header.rowDistance(to: $0) < 0.006 &&
+            $0.box.minX < 0.8 && header.rowDistance(to: $0) < (header.text.contains("(") && $0.text.hasSuffix(")") ? 0.01 : 0.006) &&
                 !$0.text.contains("****") && match(#"^(?:LIST|NET|TOTAL)$"#, $0.text) == nil && $0.box.minX >= header.box.minX - 0.003
         }.sorted { $0.x < $1.x }
         var title = titleCells.map(\.text).joined(separator: " ")
@@ -93,18 +160,27 @@ enum ServiceSheetReader {
         // Dealer operation codes often precede the plain-language service in parentheses.
         if let description = match(#"\([^)]+"#, title) { title = String(description.dropFirst()) }
         if let end = title.range(of: #" WITH (?:HONDA|FACTORY)(?: INSPECTIONS)?$"#, options: [.caseInsensitive, .regularExpression]) { title = String(title[..<end.lowerBound]) }
-        let body = cells.filter { $0.y >= header.y - 0.003 && $0.y <= total.y + 0.008 }
+        let body = section.filter { $0.y <= (total.map { $0.y + 0.008 } ?? end) }
             .sorted { $0.y < $1.y }.map(\.text).joined(separator: " ").uppercased()
         let status: ServiceItem.Status
         if body.contains("NO WORK PERFORMED") { status = .notPerformed }
         else if body.contains("SPECIAL ORDER") { status = .ordered }
         else if body.contains("DECLINED") { status = .declined }
         else if body.contains("RECOMMEND") { status = .recommended }
-        else if title.isEmpty { status = .unconfirmed }
+        else if title.isEmpty || (total == nil && price == nil) { status = .unconfirmed }
         else { status = .performed }
+        // Operation codes often repeat the description one row below. Restore
+        // word spacing when both transcriptions contain the same letters.
+        if !title.contains(" "), let spaced = section.compactMap({ match(#"\([^)]+\)"#, $0.text) })
+            .map({ String($0.dropFirst().dropLast()) })
+            .first(where: { $0.contains(" ") && $0.filter(\.isLetter).lowercased() == title.filter(\.isLetter).lowercased() }) {
+            title = spaced
+        }
+        if price == nil, [.notPerformed, .ordered, .declined].contains(status),
+           section.contains(where: { match(#"^\(N\s*/\s*C\)$"#, $0.text) != nil }) { price = 0 }
         if title == title.uppercased() { title = title.localizedCapitalized }
         return Item(key: key, name: title.isEmpty ? "Invoice line " + key : title,
-                    price: amount(beside: total, in: cells), status: status)
+                    price: price, status: status)
     }
 
     // Each side of the checklist has its own front/rear headings. Bind a measured
@@ -168,7 +244,7 @@ enum ServiceSheetReader {
                 }
                 continue
             }
-            guard label(#"TOTAL\s+LINE\s+[A-Z]\b|^\W*INVOICE\W*$|^THIS AMOUNT$|^INVOICE TOTAL|^AMOUNT DUE"#) != nil else {
+            guard label(#"TOTAL\s+LINE\s+[A-Z]\b|^\W*INVOICE\W*$|^THIS AMOUNT$|^INVOICE TOTAL|^AMOUNT DUE|LINE\s+OPCODE"#) != nil else {
                 unrecognized += 1
                 continue
             }
@@ -187,11 +263,13 @@ enum ServiceSheetReader {
             }
             result.tax = result.tax ?? labeledAmount("^SALES TAX", cells)
             result.total = result.total ?? labeledAmount("^THIS AMOUNT|^INVOICE TOTAL|^AMOUNT DUE", cells)
-            for cell in cells {
-                guard let heading = match(#"TOTAL\s+LINE\s+[A-Z]\b"#, cell.text),
-                      let key = heading.last.map(String.init) else { continue }
-                let item = lineItem(key: key, total: cell, cells: cells)
-                if items[key] == nil || items[key]?.price == nil { items[key] = item }
+            for item in invoiceItems(cells) {
+                if let prior = items[item.key] {
+                    let named = prior.status == .unconfirmed && item.status != .unconfirmed ? item : prior
+                    items[item.key] = Item(key: item.key, name: named.name, price: prior.price ?? item.price, status: named.status)
+                } else {
+                    items[item.key] = item
+                }
             }
             if let fee = labeledAmount(#"CUSTOMER PAY SHOP CHARGE|^MISC\.? CHARGES"#, cells), fee != 0 {
                 items["~fee"] = Item(key: "~fee", name: "Shop charge", price: fee, status: .performed)
@@ -203,9 +281,10 @@ enum ServiceSheetReader {
         if let id = result.invoice { result.notes.insert("Invoice #"+id, at: 0) }
         if let paid { result.notes.append("Card payment " + paid.formatted(.currency(code: "USD"))) }
         if let surcharge, let paid, let total = result.total, total + surcharge == paid {
-            result.notes.append("Card surcharge " + surcharge.formatted(.currency(code: "USD")))
+            result.cardSurcharge = surcharge
         } else if receiptSeen {
             if let paid, let total = result.total, paid > total {
+                result.unverifiedPaymentDifference = paid - total
                 let difference = (paid - total).formatted(.currency(code: "USD"))
                 result.warnings.append("The card payment is " + difference + " above the invoice. Check the surcharge on the receipt.")
             } else {
@@ -215,6 +294,13 @@ enum ServiceSheetReader {
         if let total = result.total, let tax = result.tax, !items.isEmpty,
            items.values.compactMap(\.price).reduce(tax, +) != total {
             result.warnings.append("The item prices and tax do not add up to the invoice total. Check for missing pages or charges.")
+        }
+        if let last = items.keys.filter({ $0.count == 1 }).max()?.utf8.first, last >= 65 && last <= 90 {
+            let missing = (65...last).map { String(UnicodeScalar($0)) }.filter { items[$0] == nil }
+            if !missing.isEmpty {
+                result.warnings.append("Check invoice lines " + missing.joined(separator: ", ") +
+                    ". Add any missing work under Service items after choosing Use in visit.")
+            }
         }
         if unrecognized > 0 || result.items.isEmpty {
             result.warnings.append("Some pages could not be itemized. They’re attached for manual review.")

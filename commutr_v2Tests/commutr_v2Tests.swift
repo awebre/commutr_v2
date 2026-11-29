@@ -539,6 +539,42 @@ final class ChartMarkerTests: XCTestCase {
 
 @MainActor
 final class ServiceHistoryTests: XCTestCase {
+    func testBuild22VisitMigratesWithItsServiceItemsAndInvoice() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appendingPathComponent("visits.store")
+        try autoreleasepool {
+            let schema = Schema(versionedSchema: VehicleSchemaV10.self)
+            let db = try ModelContainer(for: schema, configurations: [ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)])
+            let event = VehicleSchemaV10.VehicleEvent()
+            let visit = VehicleSchemaV10.ServiceVisit()
+            let item = VehicleSchemaV10.ServiceItem()
+            event.serviceVisit = visit
+            visit.shop = "Test shop"
+            visit.invoiceTotal = 20
+            visit.invoiceName = "invoice.pdf"
+            visit.invoiceData = Data([1, 2])
+            item.visit = visit
+            item.name = "Inspection"
+            db.mainContext.insert(event)
+            db.mainContext.insert(item)
+            try db.mainContext.save()
+        }
+        let schema = Schema(versionedSchema: CurrentVehicleSchema.self)
+        let db = try ModelContainer(for: schema, migrationPlan: StationMigration.self, configurations: [ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)])
+        let visit = try XCTUnwrap(db.mainContext.fetch(FetchDescriptor<VehicleEvent>()).first?.serviceVisit)
+        XCTAssertNil(visit.cardSurcharge)
+        XCTAssertEqual(visit.invoiceTotal, 20)
+        XCTAssertEqual(visit.invoiceData, Data([1, 2]))
+        XCTAssertEqual(visit.items?.first?.name, "Inspection")
+        var draft = ServiceVisitDraft(visit.values)
+        draft.cardSurcharge = "1"
+        try visit.apply(draft.values(), in: db.mainContext)
+        try db.mainContext.save()
+        XCTAssertEqual(try ModelContext(db).fetch(FetchDescriptor<ServiceVisit>()).first?.cardSurcharge, 1)
+    }
+
     func testBuild19UpgradeVisitBackupAndCascade() throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -570,7 +606,7 @@ final class ServiceHistoryTests: XCTestCase {
         XCTAssertEqual(event.iconName, "oilcan")
         XCTAssertNil(event.serviceVisit)
         let details = ServiceVisit.Values(shop: "Shop", notes: "Winter service", odometerMiles: 64820,
-            invoiceTotal: 89.12, tax: 5.12, showOnCharts: true, invoiceName: "invoice.pdf", invoiceData: Data([1, 2, 3]),
+            invoiceTotal: 89.12, tax: 5.12, cardSurcharge: 2.67, showOnCharts: true, invoiceName: "invoice.pdf", invoiceData: Data([1, 2, 3]),
             items: [.init(name: "Oil", price: 64), .init(name: "Rotation", price: 20), .init(name: "Inspection", price: 0), .init(name: "Check battery", status: .declined)])
         try event.applyService(details, in: context)
         try context.save()
@@ -580,6 +616,7 @@ final class ServiceHistoryTests: XCTestCase {
         try context.save()
         let saved = try VehicleBackup(context: context)
         let backup = try JSONDecoder().decode(VehicleBackup.self, from: JSONEncoder().encode(saved))
+        XCTAssertEqual(backup.markers.first?.service?.cardSurcharge, 2.67)
         XCTAssertEqual(backup.markers.first?.service?.showOnCharts, false)
         XCTAssertEqual(event.vehicle?.events?.count, 1)
         context.delete(event)
@@ -612,6 +649,30 @@ final class ServiceSheetReaderTests: XCTestCase {
         XCTAssertEqual(r.total, 12)
     }
 
+    func testMissingBatteryAndCoolantFootersRecoverFromOperationHeaders() throws {
+        let cells = [cell("LINE OPCODE TECH TYPE HOURS", 0.2, 0.2),
+                     cell("E Engine coolant replacement", 0.13, 0.3), cell("NWP No Work Performed", 0.19, 0.32),
+                     cell("PARTS: 0.00", 0.2, 0.35), cell("LABOR: 0.00", 0.4, 0.35), cell("OTHER: 0.00", 0.6, 0.35),
+                     cell("F** Spark plugs", 0.12, 0.41), cell("SPECIAL ORDER PART", 0.2, 0.43),
+                     cell("TOTAL LINE F:", 0.7, 0.45), cell("0.00", 0.9, 0.45),
+                     cell("G** Battery replacement", 0.13, 0.51), cell("PARTS: 363.27", 0.20, 0.55),
+                     cell("LABOR: 50.00", 0.4, 0.55), cell("OTHER: 0.00", 0.6, 0.55)]
+        let r = try ServiceSheetReader.read([cells, cells])
+        XCTAssertEqual(r.items.map(\.key), ["E", "F", "G"])
+        XCTAssertEqual(r.items.map(\.price), [0, 0, 413.27])
+        XCTAssertEqual(r.items.map(\.status), [.notPerformed, .ordered, .performed])
+    }
+
+    func testVerifiedCardSurchargeIsSeparateFromInvoiceTotal() throws {
+        let receipt = [cell("Base Amount:", 0.1, 0.3), cell("$100.00", 0.9, 0.31),
+                       cell("Surcharge Amount:", 0.1, 0.35), cell("$3.00", 0.9, 0.36),
+                       cell("Transaction Amount:", 0.1, 0.4), cell("$103.00", 0.9, 0.41)]
+        let r = try ServiceSheetReader.read([receipt, [cell("INVOICE TOTAL $100.00", 0.4, 0.5)]])
+        XCTAssertEqual(r.cardSurcharge, 3)
+        XCTAssertEqual(r.total, 100)
+        XCTAssertNil(r.unverifiedPaymentDifference)
+    }
+
     func testReceiptCannotReplaceInvoiceTotalOrClaimUnverifiedSurcharge() throws {
         let invoice = [cell("THIS AMOUNT", 0.7, 0.88), cell("100.00", 0.9, 0.88)]
         let receipt = [cell("Base Amount:", 0.1, 0.3), cell("$180.00", 0.9, 0.31),
@@ -619,6 +680,8 @@ final class ServiceSheetReaderTests: XCTestCase {
                        cell("Transaction Amount:", 0.1, 0.4), cell("$103.00", 0.9, 0.41)]
         let r = try ServiceSheetReader.read([receipt, invoice])
         XCTAssertEqual(r.total, 100)
+        XCTAssertNil(r.cardSurcharge)
+        XCTAssertEqual(r.unverifiedPaymentDifference, 3)
         XCTAssertTrue(r.warnings.contains { $0.contains("surcharge") })
         XCTAssertFalse(r.notes.contains { $0.contains("surcharge") })
     }
@@ -645,6 +708,20 @@ final class ServiceSheetReaderTests: XCTestCase {
         XCTAssertTrue(values.notes.contains("Existing note"))
         XCTAssertEqual(values.invoiceTotal, packet.reading.total)
         XCTAssertEqual(PDFDocument(data: try XCTUnwrap(values.invoiceData))?.pageCount, 2)
+    }
+
+    func testSplitTotalLabelRetainsTireRotationAndFlagsAbsentZeroCostLine() throws {
+        let cells = [cell("LINE OPCODE", 0.15, 0.2),
+                     cell("D MINDER SUBITEM1 (ROTATETIRES)", 0.14, 0.3),
+                     cell("ROTATE Minder Sub Item 1 (Rotate Tires)", 0.2, 0.32),
+                     cell("TOTAL LINE", 0.70, 0.45), cell("D:", 0.76, 0.45), cell("34.99", 0.90, 0.45),
+                     cell("F** Spark plugs", 0.15, 0.5), cell("SPECIAL ORDER PART", 0.2, 0.52),
+                     cell("TOTAL LINE F:", 0.7, 0.56), cell("0.00", 0.9, 0.56),
+                     cell("SALES TAX 0.00", 0.7, 0.8), cell("THIS AMOUNT 34.99", 0.7, 0.9)]
+        let r = try ServiceSheetReader.read([cells])
+        XCTAssertEqual(r.items.map(\.name), ["Rotate Tires", "Spark plugs"])
+        XCTAssertEqual(r.items.map(\.price), [Decimal(string: "34.99"), 0])
+        XCTAssertTrue(r.warnings.contains { $0.contains("A, B, C, E") })
     }
 
     func testDifferentInvoiceNumbersCannotBeCombined() {

@@ -10,6 +10,7 @@ struct ServiceSheetImport: View {
     @Environment(\.dismiss) private var dismiss
     @State private var photos: [PhotosPickerItem] = []
     @State private var scanning = false
+    @State private var usePaymentDifference = false
     @State private var busy = false
     @State private var error: String?
     @State private var packet: ServiceSheetPacket?
@@ -51,12 +52,23 @@ struct ServiceSheetImport: View {
                         }
                         if let tax = packet.reading.tax { LabeledContent("Tax", value: tax.formatted(.currency(code: "USD"))) }
                         if let total = packet.reading.total { LabeledContent("Invoice total", value: total.formatted(.currency(code: "USD"))) }
+                        if let fee = packet.reading.cardSurcharge {
+                            LabeledContent("Card surcharge", value: fee.formatted(.currency(code: "USD")))
+                        }
                         ForEach(packet.reading.notes, id: \.self) { Text($0) }
                         ForEach(packet.reading.warnings, id: \.self) { Label($0, systemImage: "exclamationmark.circle").font(.subheadline) }
+                        if let difference = packet.reading.unverifiedPaymentDifference {
+                            Toggle("Use \(difference.formatted(.currency(code: "USD"))) as card surcharge", isOn: $usePaymentDifference)
+                        }
                         NavigationLink("View original pages (\(packet.count))") { ServicePagesPreview(data: packet.pdf) }
                     }
                     Section {
-                        Button("Use in visit") { apply(packet.reading, packet.pdf); dismiss() }
+                        Button("Use in visit") {
+                            var reading = packet.reading
+                            if usePaymentDifference { reading.cardSurcharge = reading.unverifiedPaymentDifference }
+                            apply(reading, packet.pdf)
+                            dismiss()
+                        }
                     } footer: { Text("All pages will be attached to this visit. You can edit the items and amounts before saving.") }
                 }
                 if let error { Text(error).foregroundStyle(.secondary) }

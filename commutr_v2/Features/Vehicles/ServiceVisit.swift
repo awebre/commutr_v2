@@ -9,6 +9,7 @@ final class ServiceVisit {
     var odometerMiles: Decimal?
     var invoiceTotal: Decimal?
     var tax: Decimal?
+    var cardSurcharge: Decimal?
     var showOnCharts = false
     var invoiceName: String?
     @Attribute(.externalStorage) var invoiceData: Data?
@@ -23,12 +24,14 @@ final class ServiceVisit {
         var odometerMiles: Decimal?
         var invoiceTotal: Decimal?
         var tax: Decimal?
+        var cardSurcharge: Decimal?
         var showOnCharts = false
         var invoiceName: String?
         var invoiceData: Data?
         var items: [ServiceItem.Values] = []
 
         func validate() throws {
+            guard (cardSurcharge ?? 0) >= 0 else { throw BackupProblem("Card surcharge must be zero or greater.") }
             guard Set(items.map(\.id)).count == items.count,
                   items.allSatisfy({ !$0.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }),
                   (odometerMiles ?? 0) >= 0, (invoiceData == nil) == (invoiceName == nil) else {
@@ -39,7 +42,7 @@ final class ServiceVisit {
 
     var values: Values {
         Values(shop: shop, notes: notes, odometerMiles: odometerMiles, invoiceTotal: invoiceTotal,
-               tax: tax, showOnCharts: showOnCharts, invoiceName: invoiceName, invoiceData: invoiceData,
+               tax: tax, cardSurcharge: cardSurcharge, showOnCharts: showOnCharts, invoiceName: invoiceName, invoiceData: invoiceData,
                items: (items ?? []).sorted {
                    ($0.position, $0.itemID.uuidString) < ($1.position, $1.itemID.uuidString)
                }.map { .init(id: $0.itemID, name: $0.name, price: $0.price, status: $0.status) })
@@ -52,6 +55,7 @@ final class ServiceVisit {
         odometerMiles = value.odometerMiles
         invoiceTotal = value.invoiceTotal
         tax = value.tax
+        cardSurcharge = value.cardSurcharge
         showOnCharts = value.showOnCharts
         invoiceName = value.invoiceName
         invoiceData = value.invoiceData

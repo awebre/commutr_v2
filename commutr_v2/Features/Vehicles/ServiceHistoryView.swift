@@ -90,7 +90,13 @@ struct ServiceVisitDetail: View {
                     if let total = visit.invoiceTotal {
                         LabeledContent("Invoice total", value: total.formatted(.currency(code: "USD"))).bold()
                     }
-                    if visit.items?.isEmpty != false && visit.tax == nil && visit.invoiceTotal == nil {
+                    if let fee = visit.cardSurcharge {
+                        LabeledContent("Card surcharge", value: fee.formatted(.currency(code: "USD")))
+                        if let invoice = visit.invoiceTotal {
+                            LabeledContent("Total with surcharge", value: (invoice + fee).formatted(.currency(code: "USD"))).bold()
+                        }
+                    }
+                    if visit.items?.isEmpty != false && visit.tax == nil && visit.invoiceTotal == nil && visit.cardSurcharge == nil {
                         Text("No items recorded").foregroundStyle(.secondary)
                     }
                 }
@@ -145,7 +151,7 @@ struct ServiceVisitDraft: Equatable {
         var price: String
         var status: ServiceItem.Status = .performed
     }
-    var shop, notes, odometer, total, tax: String
+    var shop, notes, odometer, total, tax, cardSurcharge: String
     var shown: Bool
     var rows: [Row]
     var invoiceName: String?
@@ -160,6 +166,7 @@ struct ServiceVisitDraft: Equatable {
         odometer = format(values.odometerMiles)
         total = format(values.invoiceTotal)
         tax = format(values.tax)
+        cardSurcharge = format(values.cardSurcharge)
         shown = values.showOnCharts
         rows = values.items.map { Row(id: $0.id, name: $0.name, price: format($0.price), status: $0.status) }
         invoiceName = values.invoiceName
@@ -172,6 +179,7 @@ struct ServiceVisitDraft: Equatable {
         }
         if shop.isEmpty { shop = reading.shop ?? "" }
         if total.isEmpty { total = format(reading.total) }
+        if cardSurcharge.isEmpty { cardSurcharge = format(reading.cardSurcharge) }
         if tax.isEmpty { tax = format(reading.tax) }
         if odometer.isEmpty { odometer = reading.miles ?? "" }
         var existing = rows
@@ -202,7 +210,8 @@ struct ServiceVisitDraft: Equatable {
             return result
         }
         let values = try ServiceVisit.Values(shop: shop, notes: notes, odometerMiles: number(odometer, "odometer"),
-            invoiceTotal: number(total, "invoice total"), tax: number(tax, "tax"), showOnCharts: shown,
+            invoiceTotal: number(total, "invoice total"), tax: number(tax, "tax"),
+            cardSurcharge: number(cardSurcharge, "card surcharge"), showOnCharts: shown,
             invoiceName: invoiceName, invoiceData: invoiceData, items: rows.map {
                 try .init(id: $0.id, name: $0.name.trimmingCharacters(in: .whitespacesAndNewlines), price: number($0.price, "item price"), status: $0.status)
             })
@@ -246,6 +255,12 @@ struct ServiceVisitFields: View {
         Section("Invoice") {
             TextField("Tax ($)", text: $draft.tax).keyboardType(.decimalPad)
             TextField("Invoice total ($)", text: $draft.total).keyboardType(.decimalPad)
+            LabeledContent("Card surcharge ($)") {
+                TextField("Optional", text: $draft.cardSurcharge)
+                    .multilineTextAlignment(.trailing)
+                    .keyboardType(.decimalPad)
+                    .accessibilityLabel("Card surcharge")
+            }
             Button(draft.invoiceName ?? "Attach invoice", systemImage: "paperclip") { importing = true }
             if draft.invoiceName != nil {
                 Button("Remove attachment", role: .destructive) { draft.invoiceName = nil; draft.invoiceData = nil }
