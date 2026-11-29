@@ -180,6 +180,45 @@ final class FillUpDistanceTests: XCTestCase {
     }
 }
 
+final class FillUpSaveTests: XCTestCase {
+    @MainActor
+    func testFailedSaveOnlyDiscardsRecordsCreatedForThatFillUp() throws {
+        let config = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+        let db = try ModelContainer(for: Vehicle.self, FillUp.self, configurations: config)
+        let context = db.mainContext
+        context.autosaveEnabled = false
+        let car = Vehicle(make: "Honda", model: "Insight", year: "2019", isPrimary: true)
+        context.insert(car)
+        let savedStation = GasStation(id: "saved", name: "Saved", address: "")
+        context.insert(Station(savedStation))
+        try context.save()
+
+        let pendingStation = GasStation(id: "pending", name: "Pending", address: "")
+        context.insert(Station(pendingStation))
+        car.model = "Updated"
+        let newStation = GasStation(id: "new", name: "New", address: "")
+        for station in [savedStation, pendingStation, newStation] {
+            let values = FillUp.Values(distance: 300, station: station)
+            XCTAssertThrowsError(try values.saveNewFillUp(for: car, in: context) { _ in
+                throw CocoaError(.fileWriteOutOfSpace)
+            })
+        }
+
+        try context.save()
+        let reader = ModelContext(db)
+        XCTAssertEqual(try reader.fetchCount(FetchDescriptor<FillUp>()), 0)
+        XCTAssertEqual(Set(try reader.fetch(FetchDescriptor<Station>()).map(\.placeID)), ["saved", "pending"])
+        XCTAssertEqual(try reader.fetch(FetchDescriptor<Vehicle>()).first?.model, "Updated")
+
+        try FillUp.Values(distance: 300, station: newStation).saveNewFillUp(for: car, in: context)
+        let retried = ModelContext(db)
+        let entries = try retried.fetch(FetchDescriptor<FillUp>())
+        XCTAssertEqual(entries.count, 1)
+        XCTAssertEqual(entries.first?.linkedStation?.placeID, "new")
+        XCTAssertEqual(try retried.fetchCount(FetchDescriptor<Station>()), 3)
+    }
+}
+
 final class StationTotalsTests: XCTestCase {
     func testStationIdentityBrandGroupingAndVolumeWeightedPrice() throws {
         func fill(_ id: String?, _ name: String, _ amount: Decimal, _ unit: FuelUnit, _ price: Decimal?) -> FillUp {
@@ -882,7 +921,7 @@ final class VehicleQuestionTests: XCTestCase {
                           fuelUnit: .liters, pricePerFuelAmount: Decimal(string: "1.234"), priceUnit: .dollars,
                           notes: "Private notes")
         fill.vehicle = car
-        fill.linkedStation = try Station.resolve(.init(id: "station", name: "Test Station", address: "Oak Street"), in: context)
+        fill.linkedStation = try Station.resolve(.init(id: "station", name: "Test Station", address: "Oak Street"), in: context).station
         context.insert(fill)
         try context.save()
         let fact = try XCTUnwrap(IndexedFillUp(fill))

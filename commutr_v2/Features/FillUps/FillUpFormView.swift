@@ -193,14 +193,7 @@ struct FillUpFormView: View {
                     stationError = "This vehicle is no longer active."
                     return
                 }
-                let entry = try values.makeFillUp(for: vehicle, in: modelContext)
-                modelContext.insert(entry)
-                do {
-                    try modelContext.save()
-                } catch {
-                    modelContext.delete(entry)
-                    throw error
-                }
+                try values.saveNewFillUp(for: vehicle, in: modelContext)
                 finished = true
                 FillUpDraft.write(nil, for: vehicle.id)
             case .edit(let fillUp, let saveEdit):

@@ -23,15 +23,15 @@ struct GasStation: Codable, Hashable, Identifiable {
 
     var value: GasStation { GasStation(id: placeID, name: name, address: address) }
 
-    static func resolve(_ value: GasStation?, in context: ModelContext) throws -> Station? {
-        guard let value else { return nil }
+    static func resolve(_ value: GasStation?, in context: ModelContext) throws -> (station: Station?, inserted: Bool) {
+        guard let value else { return (nil, false) }
         let key = value.id
         var descriptor = FetchDescriptor<Station>(predicate: #Predicate { $0.placeID == key })
         descriptor.fetchLimit = 1
-        if let existing = try context.fetch(descriptor).first { return existing }
+        if let existing = try context.fetch(descriptor).first { return (existing, false) }
         let station = Station(value)
         context.insert(station)
-        return station
+        return (station, true)
     }
 
     init(_ value: GasStation) {
@@ -105,6 +105,27 @@ extension FillUp {
         var station: GasStation?
 
         func makeFillUp(for vehicle: Vehicle, in context: ModelContext) throws -> FillUp {
+            let resolved = try Station.resolve(station, in: context)
+            return makeFillUp(for: vehicle, linkedStation: resolved.station)
+        }
+
+        func saveNewFillUp(for vehicle: Vehicle, in context: ModelContext,
+                           save: (ModelContext) throws -> Void = { try $0.save() }) throws {
+            let resolved = try Station.resolve(station, in: context)
+            let entry = makeFillUp(for: vehicle, linkedStation: resolved.station)
+            context.insert(entry)
+            do {
+                try save(context)
+            } catch {
+                context.delete(entry)
+                if resolved.inserted, let newStation = resolved.station {
+                    context.delete(newStation)
+                }
+                throw error
+            }
+        }
+
+        private func makeFillUp(for vehicle: Vehicle, linkedStation: Station?) -> FillUp {
             let fillUp = FillUp(
                 date: date,
                 distance: distance,
@@ -116,7 +137,7 @@ extension FillUp {
                 notes: notes
             )
             fillUp.markerLabel = markerLabel
-            fillUp.linkedStation = try Station.resolve(station, in: context)
+            fillUp.linkedStation = linkedStation
             fillUp.vehicle = vehicle
             return fillUp
         }
@@ -148,7 +169,7 @@ extension FillUp {
         fuelUnit = newValue.fuelUnit
         pricePerFuelAmount = newValue.pricePerFuelAmount
         priceUnit = newValue.priceUnit
-        linkedStation = resolved
+        linkedStation = resolved.station
         markerLabel = newValue.markerLabel
         notes = newValue.notes
     }
