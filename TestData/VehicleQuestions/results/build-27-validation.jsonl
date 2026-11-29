@@ -1,0 +1,23 @@
+{"id": "validation-01", "lookup": "unresolvedDates", "source": "none", "text": "I couldn’t resolve that date range. Try giving the start and end dates.", "topic": ""}
+{"id": "validation-02", "lookup": "service", "source": "none", "text": "No matching service record for “servicing the Corolla”.", "topic": "servicing the Corolla"}
+{"category": "all", "endDay": 20261031, "id": "validation-03", "lookup": "spending", "source": "costs", "startDay": 20260101, "text": "$175.45 recorded ($87.90 fuel and $87.55 service) from Jan 1, 2026 through Oct 31, 2026.", "topic": ""}
+{"id": "validation-04", "lookup": "latestFill", "source": "b1", "text": "Nov 28, 2026 · Elm Pump · 12 gal · 240 mi · $33.60", "topic": "gas"}
+{"category": "all", "endDay": 9223372036854775807, "id": "validation-05", "lookup": "spending", "source": "costs", "startDay": 0, "text": "$533.05 recorded ($179.60 fuel and $353.45 service) across all records.", "topic": "garages"}
+{"id": "validation-06", "lookup": "spending", "source": "none", "text": "No priced entries from Jan 1, 2025 through Dec 31, 2025.", "topic": "gas"}
+{"id": "validation-07", "lookup": "service", "source": "none", "text": "No matching service record for “replacing the spark plugs”.", "topic": "replacing the spark plugs"}
+{"id": "validation-08", "lookup": "service", "source": "v1", "text": "Oct 12, 2026 · Juniper Auto · 58,000 mi\nEngine oil and filter change — Performed, $55.00\nTire rotation — Performed, $25.00\nCabin air filter — Declined", "topic": ""}
+{"id": "validation-09", "lookup": "service", "source": "v2", "text": "Nov 27, 2026 · Granite Garage · 60,040 mi\nBattery replacement — Parts ordered, $0.00\nWiper blades — Performed, $38.00\nElectrical inspection — Performed, $40.00\nRear brake pads — Recommended", "topic": ""}
+{"id": "validation-10", "lookup": "visitTotal", "source": "v1", "text": "Oct 12, 2026 · Juniper Auto · 58,000 mi\nTotal paid $87.55 ($85.00 invoice + $2.55 card surcharge).", "topic": ""}
+{"id": "validation-11", "lookup": "visitTotal", "source": "none", "text": "No matching service record for “rotated tires”.", "topic": "rotated tires"}
+{"id": "validation-12", "lookup": "latestFill", "source": "b1", "text": "Nov 28, 2026 · Elm Pump · 12 gal · 240 mi · $33.60", "topic": "gas"}
+{"id": "validation-13", "lookup": "service", "source": "none", "text": "No matching service record for “windshield replacement”.", "topic": "windshield replacement"}
+{"id": "validation-14", "lookup": "latestFill", "source": "b1", "text": "Nov 28, 2026 · Elm Pump · 12 gal · 240 mi · $33.60", "topic": "gas"}
+{"id": "validation-15", "lookup": "latestFill", "source": "b1", "text": "Nov 28, 2026 · Elm Pump · 12 gal · 240 mi · $33.60", "topic": "tank"}
+{"id": "validation-16", "lookup": "latestFill", "source": "m3", "text": "Oct 31, 2026 · Elm Pump · 8 gal · 224 mi · $28.00", "topic": "fuel"}
+{"id": "validation-17", "lookup": "latestFill", "source": "m5", "text": "Nov 28, 2026 · Elm Pump · 10 gal · 330 mi · $36.00", "topic": "fuel stops"}
+{"id": "validation-18", "lookup": "service", "source": "v1", "text": "Oct 12, 2026 · Juniper Auto · 58,000 mi\nEngine oil and filter change — Performed, $55.00", "topic": "oil and filter"}
+{"category": "fuel", "endDay": 9223372036854775807, "id": "validation-19", "lookup": "spending", "source": "costs", "startDay": 0, "text": "$33.60 recorded for fuel across all records. Excluded 1 unpriced entries.", "topic": "tank"}
+{"id": "validation-20", "lookup": "service", "source": "none", "text": "No matching service record for “Granite Garage”.", "topic": "Granite Garage"}
+{"id": "validation-21", "lookup": "unsupported", "source": "none", "text": "I can look up service work, invoice totals, recorded spending, and your latest fill-up for this vehicle.", "topic": ""}
+{"id": "validation-22", "lookup": "service", "source": "none", "text": "No matching service record for “fuel”.", "topic": "fuel"}
+{"id": "validation-23", "lookup": "lastPerformed", "source": "v0", "text": "Jul 10, 2025 · Juniper Auto · 56,000 mi\nBattery replacement — Performed, $165.00", "topic": "battery"}

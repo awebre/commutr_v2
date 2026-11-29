@@ -1,0 +1,114 @@
+{
+  "cases": [
+    {
+      "id": "both",
+      "vehicle": "maple",
+      "split": "garage",
+      "coverage": "core",
+      "question": "How much did I spend on gas across both cars this year?",
+      "expect": {
+        "outcome": "answer",
+        "vehicles": [
+          "birch",
+          "maple"
+        ],
+        "containsAll": [
+          "187.20"
+        ],
+        "source": "costs",
+        "category": "fuel",
+        "startDay": 20260101,
+        "endDay": 20261128
+      }
+    },
+    {
+      "id": "named",
+      "vehicle": "maple",
+      "split": "garage",
+      "coverage": "core",
+      "question": "How much did I spend on fuel for the Forester this year?",
+      "expect": {
+        "outcome": "answer",
+        "vehicles": [
+          "birch"
+        ],
+        "containsAll": [
+          "33.60"
+        ],
+        "source": "costs",
+        "category": "fuel",
+        "startDay": 20260101,
+        "endDay": 20261128
+      }
+    },
+    {
+      "id": "pair",
+      "vehicle": "maple",
+      "split": "garage",
+      "coverage": "core",
+      "question": "How many gallons did I buy for the Corolla and Forester this month?",
+      "expect": {
+        "outcome": "answer",
+        "vehicles": [
+          "birch",
+          "maple"
+        ],
+        "containsAll": [
+          "31"
+        ]
+      }
+    },
+    {
+      "id": "latest",
+      "vehicle": "maple",
+      "split": "garage",
+      "coverage": "core",
+      "question": "What was the last service across all my vehicles in October 2026?",
+      "expect": {
+        "outcome": "answer",
+        "vehicles": [
+          "birch",
+          "maple"
+        ],
+        "containsAll": [
+          "Juniper Auto"
+        ],
+        "source": "v1"
+      }
+    },
+    {
+      "id": "default",
+      "vehicle": "maple",
+      "split": "garage",
+      "coverage": "core",
+      "question": "What was my last fill-up?",
+      "expect": {
+        "outcome": "answer",
+        "vehicles": [
+          "maple"
+        ],
+        "containsAll": [
+          "Elm Pump"
+        ],
+        "source": "m5"
+      }
+    },
+    {
+      "id": "specific-fill",
+      "vehicle": "maple",
+      "split": "garage",
+      "coverage": "core",
+      "question": "Where did the Subaru last fill up?",
+      "expect": {
+        "outcome": "answer",
+        "vehicles": [
+          "birch"
+        ],
+        "containsAll": [
+          "Elm Pump"
+        ],
+        "source": "b1"
+      }
+    }
+  ]
+}

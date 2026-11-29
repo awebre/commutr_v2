@@ -1,0 +1,22 @@
+{"category": "fuel", "endDay": 20270430, "id": "audit-01", "lookup": "spending", "source": "costs", "startDay": 20270401, "text": "$57.20 recorded for fuel from Apr 1, 2027 through Apr 30, 2027.", "topic": ""}
+{"category": "service", "endDay": 20270517, "id": "audit-02", "lookup": "spending", "source": "costs", "startDay": 20270101, "text": "$468.49 recorded for service from Jan 1, 2027 through May 17, 2027.", "topic": ""}
+{"category": "all", "endDay": 20270531, "id": "audit-03", "lookup": "spending", "source": "costs", "startDay": 20270501, "text": "$128.25 recorded ($61.25 fuel and $67.00 service) from May 1, 2027 through May 31, 2027.", "topic": ""}
+{"category": "fuel", "endDay": 20261231, "id": "audit-04", "lookup": "spending", "source": "costs", "startDay": 20260101, "text": "$26.82 recorded for fuel from Jan 1, 2026 through Dec 31, 2026.", "topic": ""}
+{"id": "audit-05", "lookup": "latestFill", "source": "k3", "text": "May 17, 2027 · Birch Way · 9 gal · 432 mi · $3.35/US gal · 48 MPG · $30.15", "topic": ""}
+{"id": "audit-06", "lookup": "latestFill", "source": "c6", "text": "May 16, 2027 · Alder Fuel · 11 gal · 341 mi · $3.28/US gal · 31 MPG · $36.08", "topic": ""}
+{"id": "audit-07", "lookup": "latestFill", "source": "c6", "text": "May 16, 2027 · Alder Fuel · 11 gal · 341 mi · $3.28/US gal · 31 MPG · $36.08", "topic": ""}
+{"id": "audit-08", "lookup": "totalGallons", "source": "none", "text": "19 gal across 2 recorded fill-ups.", "topic": ""}
+{"id": "audit-09", "lookup": "service", "source": "s3", "text": "May 14, 2027 · Harbor Auto · 74,550 mi\nOil and filter change — Performed, $79.00\nTire rotation — Performed, $32.00\nRear struts — Recommended\nCenter cap — Parts ordered, $0.00", "topic": ""}
+{"id": "audit-10", "lookup": "lastPerformed", "source": "s2", "text": "Apr 12, 2027 · Willow Service · 73,900 mi\nFront brake pads — Performed, $280.00", "topic": "front brake pads"}
+{"id": "audit-11", "lookup": "service", "source": "s3", "text": "May 14, 2027 · Harbor Auto · 74,550 mi\nRear struts — Recommended", "topic": ""}
+{"id": "audit-12", "lookup": "clarify", "source": "none", "text": "Which fill-up or shop visit do you mean? A date or service item will help me find it.", "topic": ""}
+{"id": "audit-13", "lookup": "visitTotal", "source": "s3", "text": "May 14, 2027 · Harbor Auto · 74,550 mi\nTotal paid $147.70 ($144.80 invoice + $2.90 card surcharge).", "topic": ""}
+{"id": "audit-14", "lookup": "visitTotal", "source": "s3", "text": "May 14, 2027 · Harbor Auto · 74,550 mi\nTotal paid $147.70 ($144.80 invoice + $2.90 card surcharge).", "topic": ""}
+{"id": "audit-15", "lookup": "visitTotal", "source": "s2", "text": "Apr 12, 2027 · Willow Service · 73,900 mi\nTotal paid $320.79 ($314.50 invoice + $6.29 card surcharge).", "topic": ""}
+{"id": "audit-16", "lookup": "service", "source": "s2", "text": "Apr 12, 2027 · Willow Service · 73,900 mi\nBrake fluid exchange — Declined", "topic": ""}
+{"id": "audit-17", "lookup": "service", "source": "t1", "text": "May 10, 2027 · Lark Garage · 33,160 mi\nWiper blades — Performed, $54.00\nHeadlight adjustment — Performed, $13.00", "topic": ""}
+{"id": "audit-18", "lookup": "service", "source": "none", "text": "No matching service record for “spark plugs”.", "topic": "spark plugs"}
+{"id": "audit-19", "lookup": "spending", "source": "none", "text": "No matching purchases from Apr 1, 2027 through Apr 30, 2027 at Kia.", "topic": "gas bill"}
+{"id": "audit-20", "lookup": "latestFill", "source": "c6", "text": "May 16, 2027 · Alder Fuel · 11 gal · 341 mi · $3.28/US gal · 31 MPG · $36.08", "topic": ""}
+{"id": "audit-21", "lookup": "unsupported", "source": "none", "text": "That information is outside this vehicle’s saved fill-up and service records.", "topic": ""}
+{"id": "audit-22", "lookup": "visitTotal", "source": "s3", "text": "May 14, 2027 · Harbor Auto · 74,550 mi\nTotal paid $147.70 ($144.80 invoice + $2.90 card surcharge).", "topic": ""}

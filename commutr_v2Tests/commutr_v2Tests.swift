@@ -548,11 +548,11 @@ final class ServiceHistoryTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: folder) }
         let url = folder.appendingPathComponent("visits.store")
         try autoreleasepool {
-            let schema = Schema(versionedSchema: VehicleSchemaV10.self)
+            let schema = Schema(versionedSchema: VehicleSchemaV10WithDisposition.self)
             let db = try ModelContainer(for: schema, configurations: [ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)])
-            let event = VehicleSchemaV10.VehicleEvent()
-            let visit = VehicleSchemaV10.ServiceVisit()
-            let item = VehicleSchemaV10.ServiceItem()
+            let event = VehicleSchemaV10WithDisposition.VehicleEvent()
+            let visit = VehicleSchemaV10WithDisposition.ServiceVisit()
+            let item = VehicleSchemaV10WithDisposition.ServiceItem()
             event.serviceVisit = visit
             visit.shop = "Test shop"
             visit.invoiceTotal = 20
@@ -560,6 +560,7 @@ final class ServiceHistoryTests: XCTestCase {
             visit.invoiceData = Data([1, 2])
             item.visit = visit
             item.name = "Inspection"
+            item.disposition = "Recommended"
             db.mainContext.insert(event)
             db.mainContext.insert(item)
             try db.mainContext.save()
@@ -571,11 +572,37 @@ final class ServiceHistoryTests: XCTestCase {
         XCTAssertEqual(visit.invoiceTotal, 20)
         XCTAssertEqual(visit.invoiceData, Data([1, 2]))
         XCTAssertEqual(visit.items?.first?.name, "Inspection")
+        XCTAssertEqual(visit.items?.first?.status, .recommended)
         var draft = ServiceVisitDraft(visit.values)
         draft.cardSurcharge = "1"
         try visit.apply(draft.values(), in: db.mainContext)
         try db.mainContext.save()
         XCTAssertEqual(try ModelContext(db).fetch(FetchDescriptor<ServiceVisit>()).first?.cardSurcharge, 1)
+    }
+
+    func testServiceItemCreatedBeforeInvoiceImportMigratesAsPerformed() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appendingPathComponent("original-visits.store")
+        try autoreleasepool {
+            let schema = Schema(versionedSchema: VehicleSchemaV10.self)
+            let db = try ModelContainer(for: schema, configurations: [ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)])
+            let visit = VehicleSchemaV10.ServiceVisit()
+            let item = VehicleSchemaV10.ServiceItem()
+            item.name = "Oil change"
+            item.price = 45
+            item.visit = visit
+            db.mainContext.insert(item)
+            try db.mainContext.save()
+        }
+        let schema = Schema(versionedSchema: CurrentVehicleSchema.self)
+        let db = try ModelContainer(for: schema, migrationPlan: StationMigration.self, configurations: [ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)])
+        let visits = try db.mainContext.fetch(FetchDescriptor<ServiceVisit>())
+        let item = try XCTUnwrap(visits.first?.items?.first)
+        XCTAssertEqual(item.name, "Oil change")
+        XCTAssertEqual(item.price, 45)
+        XCTAssertEqual(item.status, .performed)
     }
 
     func testBuild19UpgradeVisitBackupAndCascade() throws {
@@ -820,6 +847,92 @@ final class VehicleQuestionTests: XCTestCase {
         try await index.deleteAppEntities(identifiedBy: [record.id], ofType: ServiceRecordEntity.self)
     }
 
+    @MainActor func testSpokenFillUpDescriptionMatchesDateAndVehicleTogether() throws {
+        guard #available(iOS 18.4, *) else { throw XCTSkip("Requires fill-up entities") }
+        let insight = Vehicle(make: "Honda", model: "Insight", year: "2019", isPrimary: true)
+        let civic = Vehicle(make: "Honda", model: "Civic", year: "2019", isPrimary: false)
+        func record(_ day: Int, _ car: Vehicle) throws -> IndexedFillUp {
+            let fill = FillUp(date: try XCTUnwrap(VehicleEvent.date(for: day)), distance: 13, distanceUnit: .miles,
+                              fuelAmount: 3, fuelUnit: .gallons, pricePerFuelAmount: 3, priceUnit: .dollars, notes: nil)
+            fill.vehicle = car
+            return try XCTUnwrap(IndexedFillUp(fill))
+        }
+        let wanted = try record(20260913, insight)
+        let records = try [record(20260901, insight), record(20260913, civic), wanted]
+        let query = "Show me the September 13 fill-up for my 2019 Honda Insight in Daily Commutr."
+        XCTAssertEqual(FillUpRecordQuery.matching(query, in: records).map(\.id), [wanted.id])
+        XCTAssertEqual(FillUpRecordQuery.matching("September 1", in: records).count, 1)
+        XCTAssertTrue(FillUpRecordQuery.matching("Show me the September 13 fill-up for my Accord", in: records).isEmpty)
+        XCTAssertTrue(FillUpRecordQuery.matching("show me", in: records).isEmpty)
+    }
+
+    @MainActor func testSpotlightFollowsFillUpEditsDeletionAndRestore() async throws {
+        guard #available(iOS 18.4, *) else { throw XCTSkip("Indexed entities require iOS 18.4") }
+        let config = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+        let container = try ModelContainer(for: Vehicle.self, FillUp.self, configurations: config)
+        let context = container.mainContext
+        let token = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: token))
+        defer { defaults.removePersistentDomain(forName: token) }
+        let index = CSSearchableIndex(name: "TestFillUps-" + token)
+        let writer = FillUpIndex(index: index, defaults: defaults)
+        let car = Vehicle(make: "Test", model: token, year: "2019", isPrimary: false)
+        context.insert(car)
+        let fill = FillUp(date: .now, distance: 150, distanceUnit: .kilometers, fuelAmount: 10,
+                          fuelUnit: .liters, pricePerFuelAmount: Decimal(string: "1.234"), priceUnit: .dollars,
+                          notes: "Private notes")
+        fill.vehicle = car
+        fill.linkedStation = try Station.resolve(.init(id: "station", name: "Test Station", address: "Oak Street"), in: context)
+        context.insert(fill)
+        try context.save()
+        let fact = try XCTUnwrap(IndexedFillUp(fill))
+        let entity = FillUpRecordEntity(fact)
+        let url = await entity.urlRepresentation
+        XCTAssertEqual(url, entity.attributeSet.contentURL)
+        XCTAssertEqual(url?.host, "fill-up")
+        XCTAssertEqual(url?.lastPathComponent.lowercased(), fact.id.uuidString.lowercased())
+        XCTAssertEqual(entity.volumeUnit, "L")
+        XCTAssertEqual(entity.distanceUnit, "km")
+        XCTAssertEqual(entity.total, 12.34)
+        XCTAssertFalse(entity.summary.contains("Private notes"))
+
+        // Wait for Spotlight's asynchronous query index rather than assuming a successful write is searchable.
+        func waitForResult(_ matches: ([CSSearchableItem]) -> Bool) async throws {
+            let end = Date.now.addingTimeInterval(12)
+            repeat {
+                let options = CSSearchQueryContext()
+                options.fetchAttributes = ["title", "contentDescription", "contentURL"]
+                let query = CSSearchQuery(queryString: "title == \"\(fact.title)\"", queryContext: options)
+                var results: [CSSearchableItem] = []
+                for try await result in query.results { results.append(result.item) }
+                if matches(results) { return }
+                try await Task.sleep(for: .milliseconds(200))
+            } while Date.now < end
+            XCTFail("Spotlight did not return the expected fill-up", file: #filePath, line: #line)
+        }
+
+        try await writer.refresh(in: container)
+        try await waitForResult { $0.count == 1 && $0[0].attributeSet.contentDescription?.contains("$12.34") == true }
+        fill.pricePerFuelAmount = nil
+        try context.save()
+        try await writer.refresh(in: container)
+        try await waitForResult { $0.count == 1 && $0[0].attributeSet.contentDescription?.contains("Total paid") == false }
+        let values = fill.values
+        context.delete(fill)
+        try context.save()
+        let relaunched = FillUpIndex(index: index, defaults: defaults)
+        try await relaunched.refresh(in: container)
+        try await waitForResult { $0.isEmpty }
+
+        let restored = try values.makeFillUp(for: car, in: context)
+        restored.backupID = fact.id
+        context.insert(restored)
+        try context.save()
+        try await relaunched.refresh(in: container, requested: [fact.id])
+        try await waitForResult { $0.count == 1 && $0[0].attributeSet.contentURL == url }
+        try await index.deleteAllSearchableItems()
+    }
+
     func testRelativeSpendingPeriodsUseCalendarBoundaries() throws {
         let today = try XCTUnwrap(VehicleEvent.date(for: 20261128))
         for question in ["How much have a spent this year on fuel?", "How much have I spent on fuel this year?", "YTD fuel spending"] {
@@ -865,6 +978,126 @@ final class VehicleQuestionTests: XCTestCase {
             }
         }
         XCTAssertEqual(submitted, AskVehicleView.suggestions)
+    }
+
+    @MainActor func testFillQuestionAggregatesConvertUnitsAndSkipMissingMeasurements() throws {
+        let car = Vehicle(make: nil, model: nil, year: nil, isPrimary: false)
+        let day = try XCTUnwrap(VehicleEvent.date(for: 20261101))
+        let metric = FillUp(date: day, distance: 160.9344, distanceUnit: .kilometers, fuelAmount: 37.85411784,
+                            fuelUnit: .liters, pricePerFuelAmount: 1, priceUnit: .dollars, notes: nil)
+        let imperial = FillUp(date: day, distance: 150, distanceUnit: .miles, fuelAmount: 5,
+                              fuelUnit: .gallons, pricePerFuelAmount: 3.50, priceUnit: .dollars, notes: nil)
+        let incomplete = FillUp(date: day, distance: 50, distanceUnit: .miles, fuelAmount: nil,
+                                fuelUnit: .gallons, pricePerFuelAmount: nil, priceUnit: nil, notes: nil)
+        car.fillUps = [metric, imperial, incomplete]
+        func reply(_ lookup: VehicleQuestionPlan.Lookup) -> VehicleAnswer {
+            VehicleQuestions.answer(.init(lookup: lookup), about: car)
+        }
+        XCTAssertTrue(reply(.totalMiles).text.contains("300 mi across 3"))
+        XCTAssertTrue(reply(.totalGallons).text.contains("15 gal across 2"))
+        XCTAssertTrue(reply(.averageMPG).text.contains("16.67 MPG across 2"))
+        guard case .fill(let id) = reply(.lowestPumpPrice).source else { return XCTFail("Missing tank") }
+        XCTAssertEqual(id, imperial.backupID)
+        XCTAssertTrue(reply(.fillCount).text.contains("3 recorded"))
+        guard case .fill(let longest) = reply(.longestTank).source else { return XCTFail("Missing longest trip") }
+        XCTAssertEqual(longest, imperial.backupID)
+    }
+
+    @MainActor func testWrittenDateSelectsExactlyOneDayAndYearToDateEndsToday() throws {
+        let today = try XCTUnwrap(VehicleEvent.date(for: 20260703))
+        for text in ["on June 30, 2026", "on 2026-06-30", "on 6/30/2026"] {
+            XCTAssertEqual(VehicleQuestions.explicitPeriod(in: text, today: today), 20260630...20260630)
+        }
+        XCTAssertEqual(VehicleQuestions.explicitPeriod(in: "how much yesterday?", today: today), 20260702...20260702)
+        XCTAssertEqual(VehicleQuestions.explicitPeriod(in: "in 2026 so far", today: today), 20260101...20260703)
+        XCTAssertEqual(VehicleQuestions.explicitPeriod(in: "between June 30 and July 2, 2026", today: today), 20260630...20260702)
+        XCTAssertNil(VehicleQuestions.explicitPeriod(in: "before June 30, 2026", today: today))
+    }
+
+    @MainActor func testStationScopesBothAnswerAndExpenseLink() async throws {
+        let car = Vehicle(make: nil, model: nil, year: nil, isPrimary: false)
+        func tank(_ name: String, day: Int, price: Decimal) -> FillUp {
+            let fill = FillUp(date: VehicleEvent.date(for: day), distance: 100, distanceUnit: .miles, fuelAmount: 5,
+                              fuelUnit: .gallons, pricePerFuelAmount: price, priceUnit: .dollars, notes: nil)
+            fill.linkedStation = Station(.init(id: name, name: name, address: ""))
+            return fill
+        }
+        let earlier = tank("North Market", day: 20260701, price: 4)
+        car.fillUps = [earlier, tank("Central Fuel", day: 20260702, price: 5)]
+        let receipt = try await VehicleQuestions.ask("Latest fill at North Market?", about: car) { _, _, _ in .init(lookup: .latestFill) }
+        guard case .fill(let id) = receipt.source else { return XCTFail("Missing fill-up") }
+        XCTAssertEqual(id, earlier.backupID)
+        let spend = try await VehicleQuestions.ask("Gas spending at North Market?", about: car) { _, _, _ in .init(lookup: .spending, category: "fuel") }
+        guard case .costs(let start, let end, let category, let place) = spend.source else { return XCTFail("Missing expenses") }
+        XCTAssertEqual(place, "North Market")
+        XCTAssertEqual(OwnershipCosts(vehicle: car, trackingFrom: start, through: end, category: category, place: place).total, 20)
+        XCTAssertTrue(spend.text.contains("$20.00"))
+    }
+
+    @MainActor func testSiriMonthlyFuelSpendingUsesOnlyThatMonthsFuel() throws {
+        let car = Vehicle(make: "Honda", model: "Insight", year: "2019", isPrimary: true)
+        let today = try XCTUnwrap(VehicleEvent.date(for: 20261128))
+        car.fillUps = try [20250813, 20260913, 20261001].map { day in
+            FillUp(date: try XCTUnwrap(VehicleEvent.date(for: day)), distance: 100, distanceUnit: .miles,
+                   fuelAmount: 10, fuelUnit: .gallons, pricePerFuelAmount: Decimal(string: "3.287"),
+                   priceUnit: .dollars, notes: nil)
+        }
+        let september = VehicleQuestions.monthlyFuelSpending(FuelSpendingMonth.september.rawValue, about: car, today: today)
+        XCTAssertTrue(september.text.contains("$32.87"))
+        guard case .costs(let start, let end, let category, _) = september.source else { return XCTFail("Missing fuel expenses") }
+        XCTAssertEqual(start, 20260901)
+        XCTAssertEqual(end, 20260930)
+        XCTAssertEqual(category, .fuel)
+        let august = VehicleQuestions.monthlyFuelSpending(FuelSpendingMonth.august.rawValue, about: car, today: today)
+        XCTAssertTrue(august.text.contains("No matching purchases"))
+    }
+
+    @MainActor func testVehicleScopeKeepsAmbiguousNamesAndArchivesOutOfActiveTotals() throws {
+        let insight = Vehicle(make: "Honda", model: "Insight", year: "2019", isPrimary: true)
+        let civic = Vehicle(make: "Honda", model: "Civic", year: "2020", isPrimary: false)
+        let old = Vehicle(make: "Honda", model: "Insight", year: "2010", isPrimary: false)
+        old.archivedAt = .now
+        let garage = [insight, civic, old]
+        func scope(_ text: String) -> VehicleQuestionScope { VehicleQuestionScope(text, garage: garage, selection: [civic]) }
+        XCTAssertEqual(scope("all my vehicles").vehicles.map(\.id), [insight.id, civic.id])
+        XCTAssertEqual(scope("2019 Insight and Civic").vehicles.map(\.id), [insight.id, civic.id])
+        XCTAssertEqual(scope("the 2010 Honda Insight").vehicles.map(\.id), [old.id])
+        XCTAssertNotNil(scope("my Insight").clarification)
+        XCTAssertNotNil(scope("the 2023 Honda Insight").clarification)
+        XCTAssertNotNil(scope("all my vehicles except the Civic").clarification)
+        XCTAssertNotNil(scope("everything except the Civic").clarification)
+        XCTAssertEqual(scope("both cars including the Civic").vehicles.map(\.id), [insight.id, civic.id])
+        let fill = FillUp(date: .now, distance: 0, distanceUnit: .miles, fuelAmount: 3, fuelUnit: .gallons,
+                          pricePerFuelAmount: 4, priceUnit: .dollars, notes: nil)
+        fill.linkedStation = Station(.init(id: "station", name: "Royal Honda", address: ""))
+        civic.fillUps = [fill]
+        let business = scope("My last fill-up at Royal Honda")
+        XCTAssertNil(business.clarification)
+        XCTAssertEqual(business.vehicles.map(\.id), [civic.id])
+        XCTAssertTrue(business.question.contains("Royal Honda"))
+    }
+
+    @MainActor func testCombinedMPGAndExpenseEvidenceUseOnlySelectedCars() async throws {
+        let cars = ["Alpha", "Beta", "Gamma"].map { Vehicle(make: "Test", model: $0, year: nil, isPrimary: false) }
+        for (offset, car) in cars.enumerated() {
+            car.fillUps = [FillUp(date: .now, distance: 100, distanceUnit: .miles, fuelAmount: Decimal(offset + 1) * 5,
+                                  fuelUnit: .gallons, pricePerFuelAmount: 3, priceUnit: .dollars, notes: nil)]
+        }
+        func ask(_ lookup: VehicleQuestionPlan.Lookup) async throws -> VehicleAnswer {
+            try await VehicleQuestions.ask("For Alpha and Beta", garage: cars, selection: [cars[2]]) { _, _, _ in
+                .init(lookup: lookup, category: "fuel")
+            }
+        }
+        let average = try await ask(.averageMPG)
+        XCTAssertTrue(average.text.contains("13.33 MPG"))
+        let spending = try await ask(.spending)
+        XCTAssertEqual(spending.vehicleIDs, [cars[0].id, cars[1].id])
+        guard case .costs(let start, let end, let category, let place) = spending.source else { return XCTFail("Missing expense link") }
+        let rows = OwnershipCosts(vehicles: cars.filter { spending.vehicleIDs.contains($0.id) }, trackingFrom: start,
+                                  through: end, category: category, place: place)
+        XCTAssertEqual(rows.total, 45)
+        XCTAssertTrue(spending.text.contains("$45.00"))
+        XCTAssertEqual(rows.days.flatMap(\.expenses).count, 2)
     }
 
     @MainActor func testNaturalLanguageOnAvailableModel() async throws {

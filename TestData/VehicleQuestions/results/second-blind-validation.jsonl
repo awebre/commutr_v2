@@ -1,0 +1,23 @@
+{"category": "fuel", "endDay": 20261107, "id": "validation-01", "lookup": "spending", "source": "costs", "startDay": 20261031, "text": "$57.70 recorded for fuel from Oct 31, 2026 through Nov 7, 2026.", "topic": ""}
+{"category": "service", "endDay": 20261031, "id": "validation-02", "lookup": "spending", "source": "costs", "startDay": 20261001, "text": "$87.55 recorded for service from Oct 1, 2026 through Oct 31, 2026.", "topic": ""}
+{"category": "fuel", "endDay": 20261031, "id": "validation-03", "lookup": "spending", "source": "costs", "startDay": 20260101, "text": "$87.90 recorded for fuel from Jan 1, 2026 through Oct 31, 2026.", "topic": ""}
+{"id": "validation-04", "lookup": "unresolvedDates", "source": "none", "text": "I couldn’t resolve that date range. Try giving the start and end dates.", "topic": ""}
+{"category": "all", "endDay": 9223372036854775807, "id": "validation-05", "lookup": "spending", "source": "costs", "startDay": 0, "text": "$533.05 recorded ($179.60 fuel and $353.45 service) across all records.", "topic": ""}
+{"id": "validation-06", "lookup": "spending", "source": "none", "text": "No matching purchases from Jan 1, 2025 through Dec 31, 2025.", "topic": ""}
+{"id": "validation-07", "lookup": "service", "source": "none", "text": "No matching service record for “replacing the spark plugs”.", "topic": "replacing the spark plugs"}
+{"id": "validation-08", "lookup": "service", "source": "v1", "text": "Oct 12, 2026 · Juniper Auto · 58,000 mi\nCabin air filter — Declined", "topic": ""}
+{"id": "validation-09", "lookup": "service", "source": "v2", "text": "Nov 27, 2026 · Granite Garage · 60,040 mi\nBattery replacement — Parts ordered, $0.00", "topic": ""}
+{"id": "validation-10", "lookup": "visitTotal", "source": "v1", "text": "Oct 12, 2026 · Juniper Auto · 58,000 mi\nTotal paid $87.55 ($85.00 invoice + $2.55 card surcharge).", "topic": ""}
+{"id": "validation-11", "lookup": "visitTotal", "source": "v2", "text": "Nov 27, 2026 · Granite Garage · 60,040 mi\nTotal paid $85.90 ($83.40 invoice + $2.50 card surcharge).", "topic": ""}
+{"category": "fuel", "endDay": 9223372036854775807, "id": "validation-12", "lookup": "spending", "source": "costs", "startDay": 0, "text": "$33.60 recorded for fuel across all records. Excluded 1 unpriced entries.", "topic": ""}
+{"id": "validation-13", "lookup": "service", "source": "none", "text": "No matching service record for “windshield replacement”.", "topic": "windshield replacement"}
+{"id": "validation-14", "lookup": "latestFill", "source": "b1", "text": "Nov 28, 2026 · Elm Pump · 12 gal · 240 mi · $2.80/US gal · 20 MPG · $33.60", "topic": ""}
+{"id": "validation-15", "lookup": "latestFill", "source": "b1", "text": "Nov 28, 2026 · Elm Pump · 12 gal · 240 mi · $2.80/US gal · 20 MPG · $33.60", "topic": ""}
+{"category": "fuel", "endDay": 20261031, "id": "validation-16", "lookup": "spending", "source": "costs", "startDay": 20261001, "text": "$60.00 recorded for fuel from Oct 1, 2026 through Oct 31, 2026.", "topic": ""}
+{"id": "validation-17", "lookup": "fillCount", "source": "none", "text": "5 recorded fill-ups.", "topic": ""}
+{"id": "validation-18", "lookup": "lastPerformed", "source": "v1", "text": "Oct 12, 2026 · Juniper Auto · 58,000 mi\nEngine oil and filter change — Performed, $55.00", "topic": "oil and filter"}
+{"id": "validation-19", "lookup": "totalMiles", "source": "none", "text": "420 mi across 2 recorded fill-ups.", "topic": ""}
+{"id": "validation-20", "lookup": "visitTotal", "source": "v2", "text": "Nov 27, 2026 · Granite Garage · 60,040 mi\nTotal paid $85.90 ($83.40 invoice + $2.50 card surcharge).", "topic": ""}
+{"id": "validation-21", "lookup": "lastPerformed", "source": "v2", "text": "Nov 27, 2026 · Granite Garage · 60,040 mi\nWiper blades — Performed, $38.00\nElectrical inspection — Performed, $40.00", "topic": ""}
+{"category": "all", "endDay": 9223372036854775807, "id": "validation-22", "lookup": "spending", "source": "costs", "startDay": 0, "text": "$533.05 recorded ($179.60 fuel and $353.45 service) across all records.", "topic": ""}
+{"id": "validation-23", "lookup": "service", "source": "v2", "text": "Nov 27, 2026 · Granite Garage · 60,040 mi\nBattery replacement — Parts ordered, $0.00", "topic": "battery"}

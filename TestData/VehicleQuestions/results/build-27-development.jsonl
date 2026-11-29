@@ -1,0 +1,36 @@
+{"category": "fuel", "endDay": 20261128, "id": "fuel-ytd-typo", "lookup": "spending", "source": "costs", "startDay": 20260101, "text": "$153.60 recorded for fuel from Jan 1, 2026 through Nov 28, 2026.", "topic": "fuel"}
+{"category": "fuel", "endDay": 20261031, "id": "fuel-oct", "lookup": "spending", "source": "costs", "startDay": 20261001, "text": "$60.00 recorded for fuel from Oct 1, 2026 through Oct 31, 2026.", "topic": "gas"}
+{"id": "service-this-month", "lookup": "visitTotal", "source": "v2", "text": "Nov 27, 2026 · Granite Garage · 60,040 mi\nTotal paid $85.90 ($83.40 invoice + $2.50 card surcharge).", "topic": ""}
+{"category": "all", "endDay": 20261128, "id": "combined-year", "lookup": "spending", "source": "costs", "startDay": 20260101, "text": "$327.05 recorded ($153.60 fuel and $173.45 service) from Jan 1, 2026 through Nov 28, 2026.", "topic": "fill-ups and maintenance"}
+{"category": "all", "endDay": 9223372036854775807, "id": "fuel-lifetime", "lookup": "spending", "source": "costs", "startDay": 0, "text": "$533.05 recorded ($179.60 fuel and $353.45 service) across all records.", "topic": "gas"}
+{"id": "service-last-year", "lookup": "service", "source": "none", "text": "No matching service record for “repairs”.", "topic": "repairs"}
+{"id": "no-logs-month", "lookup": "spending", "source": "none", "text": "No priced entries from Apr 1, 2026 through Apr 30, 2026.", "topic": ""}
+{"id": "missing-price", "lookup": "spending", "source": "none", "text": "No priced entries from Oct 1, 2026 through Oct 31, 2026.", "topic": "fuel"}
+{"category": "all", "endDay": 9223372036854775807, "id": "recorded-ownership", "lookup": "spending", "source": "costs", "startDay": 0, "text": "$533.05 recorded ($179.60 fuel and $353.45 service) across all records.", "topic": "fuel and service"}
+{"id": "latest-fill", "lookup": "latestFill", "source": "m5", "text": "Nov 28, 2026 · Elm Pump · 10 gal · 330 mi · $36.00", "topic": ""}
+{"id": "latest-tank-cost", "lookup": "latestFill", "source": "m5", "text": "Nov 28, 2026 · Elm Pump · 10 gal · 330 mi · $36.00", "topic": "last tank"}
+{"id": "feb-no-services", "lookup": "service", "source": "none", "text": "No matching service visit recorded.", "topic": ""}
+{"id": "last-work", "lookup": "service", "source": "v2", "text": "Nov 27, 2026 · Granite Garage · 60,040 mi\nBattery replacement — Parts ordered, $0.00\nWiper blades — Performed, $38.00\nElectrical inspection — Performed, $40.00\nRear brake pads — Recommended", "topic": ""}
+{"id": "last-invoice", "lookup": "visitTotal", "source": "none", "text": "No matching service record for “last service”.", "topic": "last service"}
+{"id": "last-fee", "lookup": "visitTotal", "source": "v2", "text": "Nov 27, 2026 · Granite Garage · 60,040 mi\nTotal paid $85.90 ($83.40 invoice + $2.50 card surcharge).", "topic": ""}
+{"id": "last-paid", "lookup": "visitTotal", "source": "none", "text": "No matching service record for “lastPerformed”.", "topic": "lastPerformed"}
+{"id": "battery-performed", "lookup": "lastPerformed", "source": "v0", "text": "Jul 10, 2025 · Juniper Auto · 56,000 mi\nBattery replacement — Performed, $165.00", "topic": "battery"}
+{"id": "ordered-items", "lookup": "service", "source": "v2", "text": "Nov 27, 2026 · Granite Garage · 60,040 mi\nBattery replacement — Parts ordered, $0.00\nWiper blades — Performed, $38.00\nElectrical inspection — Performed, $40.00\nRear brake pads — Recommended", "topic": ""}
+{"id": "rotation-price", "lookup": "service", "source": "none", "text": "No matching service record for “rotating the tires”.", "topic": "rotating the tires"}
+{"id": "oil-declined", "lookup": "service", "source": "none", "text": "No matching service record for “October service”.", "topic": "October service"}
+{"id": "follow-up-paid", "lookup": "visitTotal", "source": "v1", "text": "Oct 12, 2026 · Juniper Auto · 58,000 mi\nTotal paid $87.55 ($85.00 invoice + $2.55 card surcharge).", "topic": ""}
+{"id": "birch-last-service", "lookup": "service", "source": "w0", "text": "Nov 27, 2026 · Aspen Motor Works · 41,220 mi\nOil and filter change — Performed, $85.00\nSpark plugs — Performed, $160.00", "topic": ""}
+{"id": "wrong-vehicle-item", "lookup": "lastPerformed", "source": "none", "text": "No matching service record for “spark plugs”.", "topic": "spark plugs"}
+{"id": "last-fill-location", "lookup": "latestFill", "source": "m5", "text": "Nov 28, 2026 · Elm Pump · 10 gal · 330 mi · $36.00", "topic": "gas"}
+{"id": "last-price-unit", "lookup": "latestFill", "source": "m5", "text": "Nov 28, 2026 · Elm Pump · 10 gal · 330 mi · $36.00", "topic": "last fill-up"}
+{"id": "last-efficiency", "lookup": "latestFill", "source": "m5", "text": "Nov 28, 2026 · Elm Pump · 10 gal · 330 mi · $36.00", "topic": "MPG"}
+{"id": "year-miles", "lookup": "latestFill", "source": "m5", "text": "Nov 28, 2026 · Elm Pump · 10 gal · 330 mi · $36.00", "topic": "fill-ups"}
+{"id": "month-gallons", "lookup": "latestFill", "source": "m5", "text": "Nov 28, 2026 · Elm Pump · 10 gal · 330 mi · $36.00", "topic": "fuel"}
+{"id": "month-count", "lookup": "latestFill", "source": "none", "text": "I couldn’t resolve that date range. Try giving the start and end dates.", "topic": ""}
+{"id": "oct-cheapest", "lookup": "latestFill", "source": "m3", "text": "Oct 31, 2026 · Elm Pump · 8 gal · 224 mi · $28.00", "topic": ""}
+{"id": "odometer-visit", "lookup": "service", "source": "none", "text": "No matching service record for “mileage”.", "topic": "mileage"}
+{"id": "nearby-price", "lookup": "unsupported", "source": "none", "text": "I can look up service work, invoice totals, recorded spending, and your latest fill-up for this vehicle.", "topic": ""}
+{"id": "battery-warranty", "lookup": "lastPerformed", "source": "v0", "text": "Jul 10, 2025 · Juniper Auto · 56,000 mi\nBattery replacement — Performed, $165.00", "topic": "replacement battery"}
+{"id": "actual-tco", "lookup": "unsupported", "source": "none", "text": "I can look up service work, invoice totals, recorded spending, and your latest fill-up for this vehicle.", "topic": ""}
+{"id": "ambiguous-cost", "lookup": "visitTotal", "source": "none", "text": "No matching service record for “entire invoice for one service visit”.", "topic": "entire invoice for one service visit"}
+{"id": "oil-viscosity", "lookup": "unsupported", "source": "none", "text": "I can look up service work, invoice totals, recorded spending, and your latest fill-up for this vehicle.", "topic": ""}

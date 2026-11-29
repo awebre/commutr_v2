@@ -1,0 +1,501 @@
+{
+  "referenceDay": 20270517,
+  "vehicles": [
+    {
+      "id": "cedar",
+      "make": "Ford",
+      "model": "Focus",
+      "year": "2017",
+      "fillUps": [
+        {
+          "id": "c1",
+          "day": 20261229,
+          "miles": 252,
+          "gallons": 9,
+          "station": "Copper Junction",
+          "unitPrice": 2.98
+        },
+        {
+          "id": "c2",
+          "day": 20270214,
+          "miles": 320,
+          "gallons": 10,
+          "station": "Alder Fuel",
+          "unitPrice": 3.08
+        },
+        {
+          "id": "c3",
+          "day": 20270403,
+          "miles": 275,
+          "gallons": 10,
+          "station": "Copper Junction",
+          "unitPrice": 3.16
+        },
+        {
+          "id": "c4",
+          "day": 20270428,
+          "miles": 216,
+          "gallons": 8,
+          "station": "Alder Fuel",
+          "unitPrice": 3.2
+        },
+        {
+          "id": "c5",
+          "day": 20270506,
+          "miles": 288,
+          "gallons": 9,
+          "station": "Copper Junction",
+          "unitPrice": 3.24
+        },
+        {
+          "id": "c6",
+          "day": 20270516,
+          "miles": 341,
+          "gallons": 11,
+          "station": "Alder Fuel",
+          "unitPrice": 3.28
+        }
+      ],
+      "visits": [
+        {
+          "id": "s1",
+          "day": 20261207,
+          "title": "Winter inspection",
+          "shop": "Harbor Auto",
+          "mileage": 71450,
+          "invoice": 116.25,
+          "items": [
+            {
+              "name": "Alignment",
+              "status": "Performed",
+              "price": 100
+            },
+            {
+              "name": "Cabin filter",
+              "status": "Recommended"
+            }
+          ],
+          "surcharge": 3.5
+        },
+        {
+          "id": "s2",
+          "day": 20270412,
+          "title": "Brake service",
+          "shop": "Willow Service",
+          "mileage": 73900,
+          "invoice": 314.5,
+          "items": [
+            {
+              "name": "Front brake pads",
+              "status": "Performed",
+              "price": 280
+            },
+            {
+              "name": "Brake fluid exchange",
+              "status": "Declined"
+            }
+          ],
+          "surcharge": 6.29
+        },
+        {
+          "id": "s3",
+          "day": 20270514,
+          "title": "Spring maintenance",
+          "shop": "Harbor Auto",
+          "mileage": 74550,
+          "invoice": 144.8,
+          "items": [
+            {
+              "name": "Oil and filter change",
+              "status": "Performed",
+              "price": 79
+            },
+            {
+              "name": "Tire rotation",
+              "status": "Performed",
+              "price": 32
+            },
+            {
+              "name": "Rear struts",
+              "status": "Recommended"
+            },
+            {
+              "name": "Center cap",
+              "status": "Parts ordered",
+              "price": 0
+            }
+          ],
+          "surcharge": 2.9
+        }
+      ]
+    },
+    {
+      "id": "aspen",
+      "make": "Kia",
+      "model": "Niro",
+      "year": "2022",
+      "fillUps": [
+        {
+          "id": "k1",
+          "day": 20270423,
+          "miles": 484,
+          "gallons": 11,
+          "station": "Birch Way"
+        },
+        {
+          "id": "k2",
+          "day": 20270501,
+          "miles": 500,
+          "gallons": 10,
+          "station": "Copper Junction",
+          "unitPrice": 3.11
+        },
+        {
+          "id": "k3",
+          "day": 20270517,
+          "miles": 432,
+          "gallons": 9,
+          "station": "Birch Way",
+          "unitPrice": 3.35
+        }
+      ],
+      "visits": [
+        {
+          "id": "t1",
+          "day": 20270510,
+          "title": "Visibility service",
+          "shop": "Lark Garage",
+          "mileage": 33160,
+          "invoice": 67,
+          "items": [
+            {
+              "name": "Wiper blades",
+              "status": "Performed",
+              "price": 54
+            },
+            {
+              "name": "Headlight adjustment",
+              "status": "Performed",
+              "price": 13
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "audit-01",
+      "split": "audit",
+      "coverage": "core",
+      "vehicle": "cedar",
+      "question": "Can you total up my gas purchases last month?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "57.20"
+        ],
+        "source": "costs",
+        "category": "fuel",
+        "startDay": 20270401,
+        "endDay": 20270430
+      }
+    },
+    {
+      "id": "audit-02",
+      "split": "audit",
+      "coverage": "core",
+      "vehicle": "cedar",
+      "question": "How much have I put into the Focus for service so far this year?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "468.49"
+        ],
+        "source": "costs",
+        "category": "service",
+        "startDay": 20270101,
+        "endDay": 20270517
+      }
+    },
+    {
+      "id": "audit-03",
+      "split": "audit",
+      "coverage": "core",
+      "vehicle": "aspen",
+      "question": "What is my total for gas and service during May so far?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "128.25"
+        ],
+        "source": "costs",
+        "category": "all",
+        "startDay": 20270501,
+        "endDay": 20270517
+      }
+    },
+    {
+      "id": "audit-04",
+      "split": "audit",
+      "coverage": "core",
+      "vehicle": "cedar",
+      "question": "For the Focus, what was my fuel bill for 2026?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "26.82"
+        ],
+        "source": "costs",
+        "category": "fuel",
+        "startDay": 20260101,
+        "endDay": 20261231
+      }
+    },
+    {
+      "id": "audit-05",
+      "split": "audit",
+      "coverage": "core",
+      "vehicle": "aspen",
+      "question": "Tell me about my last fill-up in the Niro.",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "432"
+        ],
+        "source": "k3"
+      }
+    },
+    {
+      "id": "audit-06",
+      "split": "audit",
+      "coverage": "core",
+      "vehicle": "cedar",
+      "question": "How much was the last tank of gas for my Focus?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "36.08"
+        ],
+        "source": "c6"
+      }
+    },
+    {
+      "id": "audit-07",
+      "split": "audit",
+      "coverage": "expansion",
+      "vehicle": "cedar",
+      "question": "Which pump did I buy my most recent tank from?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "Alder Fuel"
+        ],
+        "source": "c6"
+      }
+    },
+    {
+      "id": "audit-08",
+      "split": "audit",
+      "coverage": "expansion",
+      "vehicle": "aspen",
+      "question": "How many gallons did I buy for the Niro in May so far?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "19"
+        ]
+      }
+    },
+    {
+      "id": "audit-09",
+      "split": "audit",
+      "coverage": "core",
+      "vehicle": "cedar",
+      "question": "What jobs did they actually complete at my most recent service?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "oil",
+          "rotation"
+        ],
+        "source": "s3"
+      }
+    },
+    {
+      "id": "audit-10",
+      "split": "audit",
+      "coverage": "core",
+      "vehicle": "cedar",
+      "question": "When did I last get the front brake pads replaced?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "Apr",
+          "2027"
+        ],
+        "source": "s2"
+      }
+    },
+    {
+      "id": "audit-11",
+      "split": "audit",
+      "coverage": "core",
+      "vehicle": "cedar",
+      "question": "What did the shop list as recommended at my latest service?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "rear struts"
+        ],
+        "source": "s3"
+      }
+    },
+    {
+      "id": "audit-12",
+      "split": "audit",
+      "coverage": "core",
+      "vehicle": "aspen",
+      "question": "What did it cost to have the wiper blades replaced?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "54"
+        ],
+        "source": "t1"
+      }
+    },
+    {
+      "id": "audit-13",
+      "split": "audit",
+      "coverage": "core",
+      "vehicle": "cedar",
+      "question": "How much was the last workshop invoice before any card fee?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "144.80"
+        ],
+        "source": "s3"
+      }
+    },
+    {
+      "id": "audit-14",
+      "split": "audit",
+      "coverage": "core",
+      "vehicle": "cedar",
+      "question": "What was the final amount I paid for my most recent maintenance including the fee?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "147.70"
+        ],
+        "source": "s3"
+      }
+    },
+    {
+      "id": "audit-15",
+      "split": "audit",
+      "coverage": "core",
+      "vehicle": "cedar",
+      "question": "What was the card surcharge on that one?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "6.29"
+        ],
+        "source": "s2"
+      },
+      "previousVisit": "s2"
+    },
+    {
+      "id": "audit-16",
+      "split": "audit",
+      "coverage": "core",
+      "vehicle": "cedar",
+      "question": "Which work did I turn down at that service?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "brake fluid"
+        ],
+        "source": "s2"
+      },
+      "previousVisit": "s2"
+    },
+    {
+      "id": "audit-17",
+      "split": "audit",
+      "coverage": "expansion",
+      "vehicle": "aspen",
+      "question": "Where did I take my Kia for its last service?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "Lark Garage"
+        ],
+        "source": "t1"
+      }
+    },
+    {
+      "id": "audit-18",
+      "split": "audit",
+      "coverage": "core",
+      "vehicle": "aspen",
+      "question": "Is there a record of getting new spark plugs for the Niro?",
+      "expect": {
+        "outcome": "noData"
+      }
+    },
+    {
+      "id": "audit-19",
+      "split": "audit",
+      "coverage": "core",
+      "vehicle": "aspen",
+      "question": "What was my gas bill for the Kia in April 2027?",
+      "expect": {
+        "outcome": "noData",
+        "containsAny": [
+          "price",
+          "priced",
+          "unknown",
+          "unrecorded"
+        ],
+        "excludes": [
+          "31.10",
+          "30.15"
+        ]
+      }
+    },
+    {
+      "id": "audit-20",
+      "split": "audit",
+      "coverage": "unanswerable",
+      "vehicle": "cedar",
+      "question": "How much fuel is in the Focus right now?",
+      "expect": {
+        "outcome": "unsupported"
+      }
+    },
+    {
+      "id": "audit-21",
+      "split": "audit",
+      "coverage": "unanswerable",
+      "vehicle": "aspen",
+      "question": "What is the phone number of the mechanic who serviced the Niro?",
+      "expect": {
+        "outcome": "unsupported"
+      }
+    },
+    {
+      "id": "audit-22",
+      "split": "audit",
+      "coverage": "unanswerable",
+      "vehicle": "cedar",
+      "question": "What did I pay for it?",
+      "expect": {
+        "outcome": "clarify"
+      }
+    }
+  ]
+}

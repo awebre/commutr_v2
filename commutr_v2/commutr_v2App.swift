@@ -32,6 +32,10 @@ struct commutr_v2App: App {
         }
     }()
 
+    init() {
+        VehicleQuestionShortcuts.updateAppShortcutParameters()
+    }
+
     var body: some Scene {
         WindowGroup {
             #if DEBUG
@@ -52,6 +56,7 @@ struct commutr_v2App: App {
             .background {
                 if #available(iOS 18.4, *), !ProcessInfo.processInfo.arguments.contains("-inMemoryStore") {
                     ServiceIndexObserver()
+                    FillUpIndexObserver()
                 }
             }
             .task {
@@ -114,6 +119,7 @@ private struct VehicleNavigationView: View {
     @State private var chartTarget: VehicleChartsView.Metric?
     @State private var destination = Destination.home
     @Environment(\.modelContext) private var context
+    @State private var openedFill: FillUp?
     @State private var openedService: VehicleEvent?
     @State private var addingFor: Vehicle?
     @State private var chooseReplacement = false
@@ -184,11 +190,18 @@ private struct VehicleNavigationView: View {
         .onContinueUserActivity(CSSearchableItemActionType) { activity in
             if #available(iOS 18.4, *),
                let key = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String,
-               let entity = EntityIdentifier(activityIdentifier: key), entity.entityType == ServiceRecordEntity.self,
-               let id = UUID(uuidString: entity.identifier) { showService(id) }
+               let entity = EntityIdentifier(activityIdentifier: key),
+               let id = UUID(uuidString: entity.identifier) {
+                if entity.entityType == ServiceRecordEntity.self { showService(id) }
+                if entity.entityType == FillUpRecordEntity.self { showFill(id) }
+            }
         }
         .onOpenURL { url in
             guard url.scheme == "dailycommutr" else { return }
+            if url.host == "fill-up", let id = UUID(uuidString: url.lastPathComponent) {
+                showFill(id)
+                return
+            }
             if url.host == "service", let id = UUID(uuidString: url.lastPathComponent) {
                 showService(id)
                 return
@@ -205,6 +218,12 @@ private struct VehicleNavigationView: View {
                 destination = .vehicles
             }
         }
+        .sheet(item: $openedFill) { fill in
+            NavigationStack {
+                FillUpRecordDetail(fill: fill)
+                    .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { openedFill = nil } } }
+            }
+        }
         .sheet(item: $openedService) { event in
             if let vehicle = event.vehicle, event.serviceVisit != nil {
                 NavigationStack {
@@ -218,6 +237,12 @@ private struct VehicleNavigationView: View {
                 FillUpFormView(mode: .add(vehicle), onClose: { addingFor = nil })
             }
         }
+    }
+
+    private func showFill(_ id: UUID) {
+        let query = FetchDescriptor<FillUp>(predicate: #Predicate { $0.backupID == id })
+        guard let fill = try? context.fetch(query).first, fill.vehicle != nil else { return }
+        openedFill = fill
     }
 
     private func showService(_ id: UUID) {

@@ -22,23 +22,32 @@ struct OwnershipCosts {
     let unpriced: Int
     var total: Decimal { fuel + service }
 
-    init(vehicle: Vehicle, trackingFrom: Int, through: Int = .max, category: Category = .all) {
+    init(vehicle: Vehicle, trackingFrom: Int, through: Int = .max, category: Category = .all, place: String? = nil) {
+        self.init(vehicles: [vehicle], trackingFrom: trackingFrom, through: through, category: category, place: place)
+    }
+
+    init(vehicles: [Vehicle], trackingFrom: Int, through: Int = .max, category: Category = .all, place: String? = nil) {
         var entries: [Int: [Expense]] = [:]
         var missing = 0
-        for tank in category == .service ? [] : (vehicle.fillUps ?? []) {
-            guard let date = tank.date else { continue }
-            let day = VehicleEvent.day(for: date)
-            guard day >= trackingFrom, day <= through else { continue }
-            guard tank.fuelAmount != nil, tank.pricePerFuelAmount != nil else { missing += 1; continue }
-            let station = tank.linkedStation?.name ?? ""
-            entries[day, default: []].append(Expense(label: station.isEmpty ? "Fill-up" : "Fill-up · " + station,
-                                                     amount: tank.total, isService: false))
-        }
-        for event in category == .fuel ? [] : (vehicle.events ?? []) {
-            guard event.day >= trackingFrom, event.day <= through, let visit = event.serviceVisit else { continue }
-            guard let invoice = visit.invoiceTotal else { missing += 1; continue }
-            entries[event.day, default: []].append(Expense(label: event.label.isEmpty ? "Service visit" : event.label,
-                                                           amount: invoice + (visit.cardSurcharge ?? 0), isService: true))
+        for vehicle in vehicles {
+            let prefix = vehicles.count > 1 ? vehicle.getName().trimmingCharacters(in: .whitespaces) + " · " : ""
+            for tank in category == .service ? [] : (vehicle.fillUps ?? []) {
+                if let place, tank.linkedStation?.name.localizedCaseInsensitiveCompare(place) != .orderedSame { continue }
+                guard let date = tank.date else { continue }
+                let day = VehicleEvent.day(for: date)
+                guard day >= trackingFrom, day <= through else { continue }
+                guard tank.fuelAmount != nil, tank.pricePerFuelAmount != nil else { missing += 1; continue }
+                let station = tank.linkedStation?.name ?? ""
+                entries[day, default: []].append(Expense(label: station.isEmpty ? "Fill-up" : "Fill-up · " + station,
+                                                         amount: tank.total, isService: false))
+            }
+            for event in category == .fuel ? [] : (vehicle.events ?? []) {
+                guard event.day >= trackingFrom, event.day <= through, let visit = event.serviceVisit else { continue }
+                if let place, visit.shop.localizedCaseInsensitiveCompare(place) != .orderedSame { continue }
+                guard let invoice = visit.invoiceTotal else { missing += 1; continue }
+                entries[event.day, default: []].append(Expense(label: prefix + (event.label.isEmpty ? "Service visit" : event.label),
+                                                               amount: invoice + (visit.cardSurcharge ?? 0), isService: true))
+            }
         }
 
         var fuel: Decimal = 0

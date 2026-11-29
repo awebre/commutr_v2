@@ -121,6 +121,7 @@ struct FillUpsListView: View {
                     }
                     Text("\(String(describing: fillUp.fuelEconomy)) MPG")
                         .font(.title3)
+                        .accessibilityIdentifier("fill-up-mpg-" + (fillUp.backupID?.uuidString ?? ""))
                 }.padding(.bottom, 5)
                 HStack {
                     if let distance = fillUp.distance,

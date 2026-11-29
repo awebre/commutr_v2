@@ -162,12 +162,85 @@ final class commutr_v2UITests: XCTestCase {
         let sample = app.buttons["What was my last fill-up?"]
         XCTAssertTrue(sample.waitForExistence(timeout: 5))
         sample.tap()
+        let sent = app.staticTexts["chatQuestion"]
+        XCTAssertTrue(sent.waitForExistence(timeout: 3))
+        XCTAssertEqual(sent.label, "What was my last fill-up?")
+        XCTAssertFalse(sample.exists)
+        XCTAssertFalse(app.tabBars.buttons["Home"].isHittable)
         let reply = app.staticTexts.matching(NSPredicate(format: "label IN %@", [
             "No fill-up recorded for that period.",
             "Apple Intelligence couldn’t finish this question. Try again.",
             "Apple Intelligence is unavailable on this device. Check Apple Intelligence in Settings and try again."
         ])).firstMatch
         XCTAssertTrue(reply.waitForExistence(timeout: 45))
+        XCTAssertTrue(sent.exists)
+        let composer = app.descendants(matching: .any).matching(identifier: "chatComposer").firstMatch
+        composer.tap()
+        let followUp = "What did I spend for the last 3 months?"
+        composer.typeText(followUp)
+        app.buttons["Send"].tap()
+        let messages = app.staticTexts.matching(identifier: "chatQuestion")
+        XCTAssertEqual(messages.count, 2)
+        XCTAssertEqual(messages.element(boundBy: 0).label, "What was my last fill-up?")
+        XCTAssertEqual(messages.element(boundBy: 1).label, followUp)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.tabBars.buttons["Home"].waitForExistence(timeout: 5))
+    }
+
+    func testOpeningIndexedFillUpShowsItsVehicleAndPurchase() throws {
+        let app = XCUIApplication()
+        app.launchArguments.append("-inMemoryStore")
+        app.launch()
+        app.buttons["Add Vehicle"].tap()
+        app.textFields["Make"].tap()
+        app.textFields["Make"].typeText("Honda")
+        app.buttons["Save"].tap()
+        app.tabBars.buttons["Home"].tap()
+        app.buttons["Add Fill Up"].tap()
+        for (placeholder, value) in [("450.25", "300"), ("$2.89", "3"), ("16.739", "10")] {
+            let field = app.textFields[placeholder]
+            field.tap()
+            field.typeText(value)
+        }
+        app.buttons["Save"].tap()
+        let prefix = "fill-up-mpg-"
+        let row = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix)).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        let id = try XCTUnwrap(UUID(uuidString: String(row.identifier.dropFirst(prefix.count))))
+        app.tabBars.buttons["Charts"].tap()
+        XCUIDevice.shared.system.open(try XCTUnwrap(URL(string: "dailycommutr://fill-up/\(id.uuidString)")))
+        XCTAssertTrue(app.navigationBars["Fill-up"].waitForExistence(timeout: 5))
+        for value in ["Honda", "$30.00"] {
+            let field = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR value == %@", value, value)).firstMatch
+            XCTAssertTrue(field.exists, app.debugDescription)
+        }
+        app.buttons["Close"].tap()
+        XCTAssertTrue(app.tabBars.buttons["Charts"].isSelected)
+    }
+
+    func testChatVehiclePickerSwitchesBetweenAllAndOneVehicle() {
+        let app = XCUIApplication()
+        app.launchArguments.append("-inMemoryStore")
+        app.launch()
+        let tabs = app.tabBars
+        for make in ["Honda", "Mazda"] {
+            tabs.buttons["Vehicles"].tap()
+            app.buttons["Add Vehicle"].tap()
+            let makeField = app.textFields["Make"]
+            makeField.tap()
+            makeField.typeText(make)
+            app.buttons["Save"].tap()
+        }
+        tabs.buttons["Home"].tap()
+        app.buttons["Ask Daily Commutr"].tap()
+        let scope = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Vehicle scope, ")).firstMatch
+        XCTAssertTrue(scope.waitForExistence(timeout: 5))
+        scope.tap()
+        app.buttons["All active vehicles"].tap()
+        XCTAssertEqual(scope.label, "Vehicle scope, All active vehicles")
+        scope.tap()
+        app.buttons["Mazda"].tap()
+        XCTAssertEqual(scope.label, "Vehicle scope, Mazda")
     }
 
     func testServiceHistoryIsIndependentOfActiveVehicleAndChartVisibility() {

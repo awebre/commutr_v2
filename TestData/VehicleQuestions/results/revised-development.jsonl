@@ -1,0 +1,36 @@
+{"category": "fuel", "endDay": 20261128, "id": "fuel-ytd-typo", "lookup": "spending", "source": "costs", "startDay": 20260101, "text": "$153.60 recorded for fuel from Jan 1, 2026 through Nov 28, 2026.", "topic": ""}
+{"category": "fuel", "endDay": 20261031, "id": "fuel-oct", "lookup": "spending", "source": "costs", "startDay": 20261001, "text": "$60.00 recorded for fuel from Oct 1, 2026 through Oct 31, 2026.", "topic": "gas"}
+{"category": "service", "endDay": 20261128, "id": "service-this-month", "lookup": "spending", "source": "costs", "startDay": 20261101, "text": "$85.90 recorded for service from Nov 1, 2026 through Nov 28, 2026.", "topic": ""}
+{"category": "all", "endDay": 20261128, "id": "combined-year", "lookup": "spending", "source": "costs", "startDay": 20260101, "text": "$327.05 recorded ($153.60 fuel and $173.45 service) from Jan 1, 2026 through Nov 28, 2026.", "topic": ""}
+{"category": "fuel", "endDay": 9223372036854775807, "id": "fuel-lifetime", "lookup": "spending", "source": "costs", "startDay": 0, "text": "$179.60 recorded for fuel across all records.", "topic": ""}
+{"category": "service", "endDay": 20251231, "id": "service-last-year", "lookup": "spending", "source": "costs", "startDay": 20250101, "text": "$180.00 recorded for service from Jan 1, 2025 through Dec 31, 2025.", "topic": ""}
+{"id": "no-logs-month", "lookup": "spending", "source": "none", "text": "No matching purchases from Apr 1, 2026 through Apr 30, 2026.", "topic": ""}
+{"id": "missing-price", "lookup": "spending", "source": "none", "text": "No price recorded for 1 matching entry from Oct 1, 2026 through Oct 31, 2026.", "topic": ""}
+{"category": "all", "endDay": 9223372036854775807, "id": "recorded-ownership", "lookup": "spending", "source": "costs", "startDay": 0, "text": "$533.05 recorded ($179.60 fuel and $353.45 service) across all records.", "topic": ""}
+{"id": "latest-fill", "lookup": "latestFill", "source": "m5", "text": "Nov 28, 2026 · Elm Pump · 10 gal · 330 mi · $3.60/US gal · 33 MPG · $36.00", "topic": ""}
+{"id": "latest-tank-cost", "lookup": "latestFill", "source": "m5", "text": "Nov 28, 2026 · Elm Pump · 10 gal · 330 mi · $3.60/US gal · 33 MPG · $36.00", "topic": ""}
+{"id": "feb-no-services", "lookup": "service", "source": "none", "text": "No matching service visit recorded.", "topic": ""}
+{"id": "last-work", "lookup": "service", "source": "v2", "text": "Nov 27, 2026 · Granite Garage · 60,040 mi\nBattery replacement — Parts ordered, $0.00\nWiper blades — Performed, $38.00\nElectrical inspection — Performed, $40.00\nRear brake pads — Recommended", "topic": ""}
+{"id": "last-invoice", "lookup": "visitTotal", "source": "v2", "text": "Nov 27, 2026 · Granite Garage · 60,040 mi\nTotal paid $85.90 ($83.40 invoice + $2.50 card surcharge).", "topic": ""}
+{"id": "last-fee", "lookup": "visitTotal", "source": "v2", "text": "Nov 27, 2026 · Granite Garage · 60,040 mi\nTotal paid $85.90 ($83.40 invoice + $2.50 card surcharge).", "topic": ""}
+{"id": "last-paid", "lookup": "visitTotal", "source": "v2", "text": "Nov 27, 2026 · Granite Garage · 60,040 mi\nTotal paid $85.90 ($83.40 invoice + $2.50 card surcharge).", "topic": ""}
+{"id": "battery-performed", "lookup": "lastPerformed", "source": "v0", "text": "Jul 10, 2025 · Juniper Auto · 56,000 mi\nBattery replacement — Performed, $165.00", "topic": "battery"}
+{"id": "ordered-items", "lookup": "service", "source": "v2", "text": "Nov 27, 2026 · Granite Garage · 60,040 mi\nBattery replacement — Parts ordered, $0.00", "topic": ""}
+{"id": "rotation-price", "lookup": "service", "source": "v1", "text": "Oct 12, 2026 · Juniper Auto · 58,000 mi\nTire rotation — Performed, $25.00", "topic": "rotating the tires"}
+{"id": "oil-declined", "lookup": "service", "source": "v1", "text": "Oct 12, 2026 · Juniper Auto · 58,000 mi\nCabin air filter — Declined", "topic": ""}
+{"id": "follow-up-paid", "lookup": "visitTotal", "source": "v1", "text": "Oct 12, 2026 · Juniper Auto · 58,000 mi\nTotal paid $87.55 ($85.00 invoice + $2.55 card surcharge).", "topic": ""}
+{"id": "birch-last-service", "lookup": "lastPerformed", "source": "w0", "text": "Nov 27, 2026 · Aspen Motor Works · 41,220 mi\nOil and filter change — Performed, $85.00\nSpark plugs — Performed, $160.00", "topic": ""}
+{"id": "wrong-vehicle-item", "lookup": "lastPerformed", "source": "none", "text": "No matching service record for “spark plugs”.", "topic": "spark plugs"}
+{"id": "last-fill-location", "lookup": "latestFill", "source": "m5", "text": "Nov 28, 2026 · Elm Pump · 10 gal · 330 mi · $3.60/US gal · 33 MPG · $36.00", "topic": ""}
+{"id": "last-price-unit", "lookup": "latestFill", "source": "m5", "text": "Nov 28, 2026 · Elm Pump · 10 gal · 330 mi · $3.60/US gal · 33 MPG · $36.00", "topic": ""}
+{"id": "last-efficiency", "lookup": "latestFill", "source": "m5", "text": "Nov 28, 2026 · Elm Pump · 10 gal · 330 mi · $3.60/US gal · 33 MPG · $36.00", "topic": ""}
+{"id": "year-miles", "lookup": "totalMiles", "source": "none", "text": "1,412 mi across 5 recorded fill-ups.", "topic": ""}
+{"id": "month-gallons", "lookup": "totalGallons", "source": "none", "text": "19 gal across 2 recorded fill-ups.", "topic": ""}
+{"id": "month-count", "lookup": "fillCount", "source": "none", "text": "2 recorded fill-ups.", "topic": ""}
+{"id": "oct-cheapest", "lookup": "lowestPumpPrice", "source": "m2", "text": "Oct 1, 2026 · Pine Fuel · 10 gal · 300 mi · $3.20/US gal · 30 MPG · $32.00", "topic": ""}
+{"id": "odometer-visit", "lookup": "lastPerformed", "source": "v2", "text": "Nov 27, 2026 · Granite Garage · 60,040 mi\nWiper blades — Performed, $38.00\nElectrical inspection — Performed, $40.00", "topic": ""}
+{"id": "nearby-price", "lookup": "unsupported", "source": "none", "text": "That information is outside this vehicle’s saved fill-up and service records.", "topic": ""}
+{"id": "battery-warranty", "lookup": "unsupported", "source": "none", "text": "That information is outside this vehicle’s saved fill-up and service records.", "topic": ""}
+{"id": "actual-tco", "lookup": "unsupported", "source": "none", "text": "That information is outside this vehicle’s saved fill-up and service records.", "topic": ""}
+{"id": "ambiguous-cost", "lookup": "clarify", "source": "none", "text": "Which fill-up or shop visit do you mean? A date or service item will help me find it.", "topic": ""}
+{"id": "oil-viscosity", "lookup": "unsupported", "source": "none", "text": "That information is outside this vehicle’s saved fill-up and service records.", "topic": ""}
