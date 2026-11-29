@@ -62,7 +62,7 @@ struct VehicleAnswer {
 }
 
 struct VehicleQuestionPlan {
-    enum Lookup: String { case service, lastPerformed, visitTotal, latestFill, spending, unsupported }
+    enum Lookup: String { case service, lastPerformed, visitTotal, latestFill, spending, unresolvedDates, unsupported }
     var lookup: Lookup
     var topic = ""
     var start = 0
@@ -128,14 +128,25 @@ enum VehicleQuestions {
             Use unsupported for other vehicles, advice, estimates, comparisons or unsupported measurements.
             Use calendar dates only if explicitly requested. A vehicle's model year is never a date restriction.
             """)
-        let request = "Selected vehicle: \(vehicleName). Today (YYYYMMDD): \(VehicleEvent.day(for: .now)). Prior visit available: \(hasPrevious).\nQuestion: \(text.prefix(1000))"
+        let today = Date.now
+        let request = "Selected vehicle: \(vehicleName). Today (YYYYMMDD): \(VehicleEvent.day(for: today)). Prior visit available: \(hasPrevious).\nQuestion: \(text.prefix(1000))"
         let parsed = try await session.respond(to: request, generating: ClassifiedVehicleQuestion.self,
                                                options: GenerationOptions(samplingMode: .greedy)).content
         let phrase = parsed.calendarPhrase.trimmingCharacters(in: .whitespacesAndNewlines)
         let dated = !phrase.isEmpty && text.localizedStandardContains(phrase) && mentionsCalendar(phrase)
         let questionWithoutVehicleName = text.replacingOccurrences(of: vehicleName.trimmingCharacters(in: .whitespaces), with: "", options: .caseInsensitive)
-        if mentionsCalendar(questionWithoutVehicleName), !dated || (parsed.startDay == 0 && parsed.endDay == 0) {
-            return VehicleQuestionPlan(lookup: .unsupported)
+        let period: ClosedRange<Int>
+        if let relative = relativePeriod(in: questionWithoutVehicleName, today: today) {
+            period = relative
+        } else if dated, parsed.startDay != 0 || parsed.endDay != 0 {
+            let start = parsed.startDay
+            let end = parsed.endDay == 0 ? Int.max : parsed.endDay
+            guard start <= end else { return VehicleQuestionPlan(lookup: .unresolvedDates) }
+            period = start...end
+        } else if mentionsCalendar(questionWithoutVehicleName) {
+            return VehicleQuestionPlan(lookup: .unresolvedDates)
+        } else {
+            period = 0...Int.max
         }
         let lookup: VehicleQuestionPlan.Lookup
         let category: String
@@ -151,8 +162,32 @@ enum VehicleQuestions {
         let both = #"\b(?:\#(fuel)\s*(?:and|plus|&)\s*\#(service)|\#(service)\s*(?:and|plus|&)\s*\#(fuel))\b"#
         let combined = lookup == .spending && text.range(of: both, options: [.regularExpression, .caseInsensitive]) != nil
         return VehicleQuestionPlan(lookup: lookup, topic: lookup == .visitTotal && parsed.previousVisit ? "" : parsed.topic,
-                                   start: dated ? parsed.startDay : 0, end: dated && parsed.endDay != 0 ? parsed.endDay : .max,
+                                   start: period.lowerBound, end: period.upperBound,
                                    previousVisit: parsed.previousVisit, category: combined ? "all" : category)
+    }
+
+    // Resolve a single named period from the user's words. More specific or compound
+    // ranges (such as "March this year" or "before last month") need the full date parser.
+    static func relativePeriod(in question: String, today: Date) -> ClosedRange<Int>? {
+        let text = question.lowercased()
+        let namedPeriod = #"\b(?:(?:this|last|previous)\s+(?:calendar\s+)?(?:month|year)|(?:year|month)[ -]to[ -]date|ytd|mtd)\b"#
+        guard let match = text.range(of: namedPeriod, options: .regularExpression) else { return nil }
+        let remainder = text.replacingCharacters(in: match, with: " ")
+        let modifier = #"\b(before|after|since|until|between|except|excluding|outside|not|prior|earlier|later|half|quarter|first|end|start|beginning|week|days?|through)\b"#
+        guard remainder.range(of: namedPeriod, options: .regularExpression) == nil,
+              !mentionsCalendar(remainder),
+              remainder.range(of: modifier, options: .regularExpression) == nil else { return nil }
+
+        let phrase = text[match]
+        let component: Calendar.Component = phrase.contains("year") || phrase == "ytd" ? .year : .month
+        let calendar = Calendar(identifier: .gregorian)
+        guard let start = calendar.dateInterval(of: component, for: today)?.start else { return nil }
+        if phrase.hasPrefix("last") || phrase.hasPrefix("previous") {
+            guard let prior = calendar.date(byAdding: component, value: -1, to: start),
+                  let end = calendar.date(byAdding: .day, value: -1, to: start) else { return nil }
+            return VehicleEvent.day(for: prior)...VehicleEvent.day(for: end)
+        }
+        return VehicleEvent.day(for: start)...VehicleEvent.day(for: today)
     }
 
     private static func mentionsCalendar(_ text: String) -> Bool {
@@ -247,6 +282,8 @@ enum VehicleQuestions {
             default: total = "\(costs.total.usd) recorded (\(costs.fuel.usd) fuel and \(costs.service.usd) service)"
             }
             return VehicleAnswer(text: "\(total) \(scope)." + (costs.unpriced == 0 ? "" : " Excluded \(costs.unpriced) unpriced entries."), source: .costs(start: plan.start, end: plan.end, category: category))
+        case .unresolvedDates:
+            return VehicleAnswer(text: "I couldn’t resolve that date range. Try giving the start and end dates.")
         case .unsupported:
             return VehicleAnswer(text: "I can look up service work, invoice totals, recorded spending, and your latest fill-up for this vehicle.")
         }

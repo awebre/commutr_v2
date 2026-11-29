@@ -820,6 +820,38 @@ final class VehicleQuestionTests: XCTestCase {
         try await index.deleteAppEntities(identifiedBy: [record.id], ofType: ServiceRecordEntity.self)
     }
 
+    func testRelativeSpendingPeriodsUseCalendarBoundaries() throws {
+        let today = try XCTUnwrap(VehicleEvent.date(for: 20261128))
+        for question in ["How much have a spent this year on fuel?", "How much have I spent on fuel this year?", "YTD fuel spending"] {
+            XCTAssertEqual(VehicleQuestions.relativePeriod(in: question, today: today), 20260101...20261128)
+        }
+        let january = try XCTUnwrap(VehicleEvent.date(for: 20270101))
+        XCTAssertEqual(VehicleQuestions.relativePeriod(in: "last month", today: january), 20261201...20261231)
+        XCTAssertEqual(VehicleQuestions.relativePeriod(in: "this year", today: january), 20270101...20270101)
+        let march = try XCTUnwrap(VehicleEvent.date(for: 20240301))
+        XCTAssertEqual(VehicleQuestions.relativePeriod(in: "previous month", today: march), 20240201...20240229)
+        for compound in ["March this year", "before last month", "this year vs last year", "this month compared with YTD"] {
+            XCTAssertNil(VehicleQuestions.relativePeriod(in: compound, today: today))
+        }
+    }
+
+    func testYearToDateFuelSpendingExcludesServiceAndOutOfRangeFillUps() throws {
+        let today = try XCTUnwrap(VehicleEvent.date(for: 20261128))
+        let period = try XCTUnwrap(VehicleQuestions.relativePeriod(in: "How much have a spent this year on fuel?", today: today))
+        let car = Vehicle(make: "Honda", model: "Insight", year: "2019", isPrimary: true)
+        car.fillUps = try [20251231, 20260101, 20261128, 20261129].map { day in
+            FillUp(date: try XCTUnwrap(VehicleEvent.date(for: day)), distance: nil, distanceUnit: nil,
+                   fuelAmount: 10, fuelUnit: .gallons, pricePerFuelAmount: 3, priceUnit: .dollars, notes: nil)
+        }
+        let event = VehicleEvent(vehicle: car, date: today, label: "Maintenance")
+        let visit = ServiceVisit()
+        visit.invoiceTotal = 150
+        event.serviceVisit = visit
+        car.events = [event]
+        let plan = VehicleQuestionPlan(lookup: .spending, start: period.lowerBound, end: period.upperBound, category: "fuel")
+        XCTAssertTrue(VehicleQuestions.answer(plan, about: car).text.contains("$60.00 recorded for fuel"))
+    }
+
     @MainActor func testEverySuggestionUsesQuestionInterpreter() async throws {
         let vehicle = Vehicle(make: "Honda", model: "Insight", year: nil, isPrimary: true)
         let previous = UUID()
