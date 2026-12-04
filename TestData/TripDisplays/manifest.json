@@ -1,0 +1,93 @@
+[
+  {
+    "image": "citroen",
+    "dashboard": "Citroën",
+    "split": "development",
+    "label": "Trip",
+    "distance": 336.3,
+    "unit": "km",
+    "source": "https://commons.wikimedia.org/wiki/File:Car%27s_trip_meter.jpg",
+    "imageURL": "https://upload.wikimedia.org/wikipedia/commons/9/9c/Car%27s_trip_meter.jpg",
+    "resized": true,
+    "sha256": "7ff668d070b0a56a508f9be205e28cd9ba732d8530ac1bafb3fe9c99e1cc14ce"
+  },
+  {
+    "image": "acura",
+    "dashboard": "Acura TL",
+    "split": "development",
+    "source": "https://commons.wikimedia.org/wiki/File:Acura_TL_trip_computer.jpg",
+    "note": "60 mi range to empty",
+    "imageURL": "https://upload.wikimedia.org/wikipedia/commons/b/bf/Acura_TL_trip_computer.jpg",
+    "resized": true,
+    "sha256": "9663f12d7711e0a1f20e2f3e955f9dad7478a408e621b16e3e516272f6d23391"
+  },
+  {
+    "image": "insight",
+    "dashboard": "Honda Insight gen 1",
+    "split": "holdout",
+    "source": "https://commons.wikimedia.org/wiki/File:717mpg.jpg",
+    "note": "Lifetime MPG and odometer",
+    "imageURL": "https://upload.wikimedia.org/wikipedia/commons/c/cb/717mpg.jpg",
+    "resized": true,
+    "sha256": "44e9e76c5faf8815e36fc9fa9e45ae956542ce4b31cfd011f128946c7c9ac533"
+  },
+  {
+    "image": "insight2",
+    "dashboard": "Honda Insight gen 1",
+    "split": "holdout",
+    "label": "Trip",
+    "distance": 134.2,
+    "unit": "mi",
+    "source": "https://commons.wikimedia.org/wiki/File:%22real_time_display%22_of_mileage_(%22mpg%22)_on_Honda_Insight.png",
+    "note": "Segment distance with 62.0 mpg and mph speedometer; no adjacent unit",
+    "imageURL": "https://upload.wikimedia.org/wikipedia/commons/7/77/%22real_time_display%22_of_mileage_%28%22mpg%22%29_on_Honda_Insight.png",
+    "resized": true,
+    "sha256": "770f1614962a9e980ed80874a4bc973d975b2948c511e8db3931b386cb5ebdfb"
+  },
+  {
+    "image": "ridgeline",
+    "dashboard": "Honda Ridgeline",
+    "split": "holdout",
+    "label": "Trip A",
+    "distance": 249.2,
+    "unit": "mi",
+    "source": "https://commons.wikimedia.org/wiki/File:2009-2014_Honda_Ridgeline_Instrument_Cluster.jpg",
+    "note": "Range 120 mi, separate bottom-row trip",
+    "imageURL": "https://upload.wikimedia.org/wikipedia/commons/6/65/2009-2014_Honda_Ridgeline_Instrument_Cluster.jpg",
+    "resized": true,
+    "sha256": "b879f8479cc4449482af1204b3fe63d55256b82d38b1ec45484616aa50857bef"
+  },
+  {
+    "image": "touring",
+    "dashboard": "Honda Insight gen 3",
+    "split": "holdout",
+    "label": "Trip A",
+    "distance": 1365.2,
+    "unit": "mi",
+    "source": "https://www.businessinsider.com/honda-insight-coolest-features-review-photos-2019-2",
+    "imageURL": "https://i.insider.com/5c5b30e2bde70f28cf5f7fe2?format=jpeg&width=1400",
+    "sha256": "a353724217835780702583aca75456a0cdeeecf6f36e3147af4ad7db5d71aed9"
+  },
+  {
+    "image": "insightjp",
+    "dashboard": "Honda Insight gen 3",
+    "split": "holdout",
+    "label": "Trip A",
+    "distance": 128.5,
+    "unit": "km",
+    "source": "https://autoc-one.jp/drive/5004272/photo/0052.html",
+    "imageURL": "https://cdn.autoc-one.jp/images/article/201905/01183049090_7d83_o.jpg",
+    "sha256": "6dc4d5211101e4af06d87cfd33efc7b733ec396d1d59d47e7bd2f3a7e1c6d179"
+  },
+  {
+    "image": "insightjp2",
+    "dashboard": "Honda Insight gen 3",
+    "split": "holdout",
+    "label": "Trip A",
+    "distance": 77.9,
+    "unit": "km",
+    "source": "https://autoc-one.jp/nenpi/5004163/0003.html",
+    "imageURL": "https://cdn.autoc-one.jp/images/article/201904/12090719653_a3e7_o.JPG",
+    "sha256": "0a79e3464fba2d457e74d7b9a7060d925769f27963d676a935cabfcb7eeb22b3"
+  }
+]

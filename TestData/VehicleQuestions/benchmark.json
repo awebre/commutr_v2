@@ -1,0 +1,969 @@
+{
+  "referenceDay": 20261128,
+  "vehicles": [
+    {
+      "id": "maple",
+      "make": "Toyota",
+      "model": "Corolla",
+      "year": "2018",
+      "fillUps": [
+        {
+          "id": "m0",
+          "day": 20251231,
+          "miles": 264,
+          "gallons": 8,
+          "station": "Pine Fuel",
+          "unitPrice": 3.25
+        },
+        {
+          "id": "m1",
+          "day": 20260101,
+          "miles": 270,
+          "gallons": 9,
+          "station": "Elm Pump",
+          "unitPrice": 3.1
+        },
+        {
+          "id": "m2",
+          "day": 20261001,
+          "miles": 300,
+          "gallons": 10,
+          "station": "Pine Fuel",
+          "unitPrice": 3.2
+        },
+        {
+          "id": "m3",
+          "day": 20261031,
+          "miles": 224,
+          "gallons": 8,
+          "station": "Elm Pump",
+          "unitPrice": 3.5
+        },
+        {
+          "id": "m4",
+          "day": 20261107,
+          "miles": 288,
+          "gallons": 9,
+          "station": "Pine Fuel",
+          "unitPrice": 3.3
+        },
+        {
+          "id": "m5",
+          "day": 20261128,
+          "miles": 330,
+          "gallons": 10,
+          "station": "Elm Pump",
+          "unitPrice": 3.6
+        }
+      ],
+      "visits": [
+        {
+          "id": "v0",
+          "day": 20250710,
+          "title": "Battery service",
+          "shop": "Juniper Auto",
+          "mileage": 56000,
+          "invoice": 180,
+          "items": [
+            {
+              "name": "Battery replacement",
+              "status": "Performed",
+              "price": 165
+            }
+          ]
+        },
+        {
+          "id": "v1",
+          "day": 20261012,
+          "title": "Oil and tire service",
+          "shop": "Juniper Auto",
+          "mileage": 58000,
+          "invoice": 85,
+          "items": [
+            {
+              "name": "Engine oil and filter change",
+              "status": "Performed",
+              "price": 55
+            },
+            {
+              "name": "Tire rotation",
+              "status": "Performed",
+              "price": 25
+            },
+            {
+              "name": "Cabin air filter",
+              "status": "Declined"
+            }
+          ],
+          "surcharge": 2.55
+        },
+        {
+          "id": "v2",
+          "day": 20261127,
+          "title": "Electrical inspection",
+          "shop": "Granite Garage",
+          "mileage": 60040,
+          "invoice": 83.4,
+          "items": [
+            {
+              "name": "Battery replacement",
+              "status": "Parts ordered",
+              "price": 0
+            },
+            {
+              "name": "Wiper blades",
+              "status": "Performed",
+              "price": 38
+            },
+            {
+              "name": "Electrical inspection",
+              "status": "Performed",
+              "price": 40
+            },
+            {
+              "name": "Rear brake pads",
+              "status": "Recommended"
+            }
+          ],
+          "surcharge": 2.5
+        }
+      ]
+    },
+    {
+      "id": "birch",
+      "make": "Subaru",
+      "model": "Forester",
+      "year": "2021",
+      "fillUps": [
+        {
+          "id": "b0",
+          "day": 20261015,
+          "miles": 180,
+          "gallons": 10,
+          "station": "Pine Fuel"
+        },
+        {
+          "id": "b1",
+          "day": 20261128,
+          "miles": 240,
+          "gallons": 12,
+          "station": "Elm Pump",
+          "unitPrice": 2.8
+        }
+      ],
+      "visits": [
+        {
+          "id": "w0",
+          "day": 20261127,
+          "title": "Scheduled maintenance",
+          "shop": "Aspen Motor Works",
+          "mileage": 41220,
+          "invoice": 245,
+          "items": [
+            {
+              "name": "Oil and filter change",
+              "status": "Performed",
+              "price": 85
+            },
+            {
+              "name": "Spark plugs",
+              "status": "Performed",
+              "price": 160
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "fuel-ytd-typo",
+      "split": "development",
+      "coverage": "core",
+      "vehicle": "maple",
+      "question": "How much have a spent this year on fuel?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "153.60"
+        ],
+        "source": "costs",
+        "category": "fuel",
+        "startDay": 20260101,
+        "endDay": 20261128
+      }
+    },
+    {
+      "id": "fuel-oct",
+      "split": "development",
+      "coverage": "core",
+      "vehicle": "maple",
+      "question": "What did gas run me in October 2026?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "60.00"
+        ],
+        "source": "costs",
+        "category": "fuel",
+        "startDay": 20261001,
+        "endDay": 20261031
+      }
+    },
+    {
+      "id": "service-this-month",
+      "split": "development",
+      "coverage": "core",
+      "vehicle": "maple",
+      "question": "What have I paid for service this month, including card fees?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "85.90"
+        ],
+        "source": "costs",
+        "category": "service",
+        "startDay": 20261101,
+        "endDay": 20261128
+      }
+    },
+    {
+      "id": "combined-year",
+      "split": "development",
+      "coverage": "core",
+      "vehicle": "maple",
+      "question": "What have fill-ups and maintenance cost me so far this year?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "327.05"
+        ],
+        "source": "costs",
+        "category": "all",
+        "startDay": 20260101,
+        "endDay": 20261128
+      }
+    },
+    {
+      "id": "fuel-lifetime",
+      "split": "development",
+      "coverage": "core",
+      "vehicle": "maple",
+      "question": "How much gas money have I logged overall?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "179.60"
+        ],
+        "source": "costs",
+        "category": "fuel"
+      }
+    },
+    {
+      "id": "service-last-year",
+      "split": "development",
+      "coverage": "core",
+      "vehicle": "maple",
+      "question": "How much did I spend on repairs last year?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "180.00"
+        ],
+        "source": "costs",
+        "category": "service",
+        "startDay": 20250101,
+        "endDay": 20251231
+      }
+    },
+    {
+      "id": "no-logs-month",
+      "split": "development",
+      "coverage": "core",
+      "vehicle": "maple",
+      "question": "Did I log any fuel purchases in April 2026?",
+      "expect": {
+        "outcome": "noData",
+        "excludes": [
+          "153.60",
+          "179.60"
+        ]
+      }
+    },
+    {
+      "id": "missing-price",
+      "split": "development",
+      "coverage": "core",
+      "vehicle": "birch",
+      "question": "How much did my October 2026 fuel cost?",
+      "expect": {
+        "outcome": "noData",
+        "containsAny": [
+          "price",
+          "priced",
+          "cost unknown",
+          "cost is unknown",
+          "cost was not recorded"
+        ],
+        "excludes": [
+          "33.60"
+        ]
+      }
+    },
+    {
+      "id": "recorded-ownership",
+      "split": "development",
+      "coverage": "core",
+      "vehicle": "maple",
+      "question": "How much have I spent on fuel and service altogether?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "533.05"
+        ],
+        "source": "costs",
+        "category": "all"
+      }
+    },
+    {
+      "id": "latest-fill",
+      "split": "development",
+      "coverage": "core",
+      "vehicle": "maple",
+      "question": "What was my last fill-up?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "330"
+        ],
+        "source": "m5"
+      }
+    },
+    {
+      "id": "latest-tank-cost",
+      "split": "development",
+      "coverage": "core",
+      "vehicle": "maple",
+      "question": "How much did I pay for the last tank?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "36.00"
+        ],
+        "source": "m5"
+      }
+    },
+    {
+      "id": "feb-no-services",
+      "split": "development",
+      "coverage": "core",
+      "vehicle": "maple",
+      "question": "What work did I have done in February 2026?",
+      "expect": {
+        "outcome": "noData",
+        "excludes": [
+          "Wiper blades",
+          "Tire rotation"
+        ]
+      }
+    },
+    {
+      "id": "last-work",
+      "split": "development",
+      "coverage": "core",
+      "vehicle": "maple",
+      "question": "What was done at my last service?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "wiper",
+          "electrical"
+        ],
+        "excludes": [
+          "oil and filter change"
+        ],
+        "source": "v2"
+      }
+    },
+    {
+      "id": "last-invoice",
+      "split": "development",
+      "coverage": "core",
+      "vehicle": "maple",
+      "question": "What was the invoice total at my last service, before the credit card surcharge?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "83.40"
+        ],
+        "source": "v2"
+      }
+    },
+    {
+      "id": "last-fee",
+      "split": "development",
+      "coverage": "core",
+      "vehicle": "maple",
+      "question": "How much was the credit card surcharge on my latest shop visit?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "2.50"
+        ],
+        "source": "v2"
+      }
+    },
+    {
+      "id": "last-paid",
+      "split": "development",
+      "coverage": "core",
+      "vehicle": "maple",
+      "question": "How much did I actually pay at my last shop visit, including the surcharge?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "85.90"
+        ],
+        "source": "v2"
+      }
+    },
+    {
+      "id": "battery-performed",
+      "split": "development",
+      "coverage": "core",
+      "vehicle": "maple",
+      "question": "When was the battery last replaced?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "2025"
+        ],
+        "source": "v0"
+      }
+    },
+    {
+      "id": "ordered-items",
+      "split": "development",
+      "coverage": "core",
+      "vehicle": "maple",
+      "question": "Which parts were ordered at my last visit?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "battery"
+        ],
+        "excludes": [
+          "cabin air filter"
+        ],
+        "source": "v2"
+      }
+    },
+    {
+      "id": "rotation-price",
+      "split": "development",
+      "coverage": "core",
+      "vehicle": "maple",
+      "question": "How much did they charge me for rotating the tires?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "25.00"
+        ],
+        "source": "v1"
+      }
+    },
+    {
+      "id": "oil-declined",
+      "split": "development",
+      "coverage": "core",
+      "vehicle": "maple",
+      "question": "What did I decline at the October service?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "cabin air filter"
+        ],
+        "source": "v1"
+      }
+    },
+    {
+      "id": "follow-up-paid",
+      "split": "development",
+      "coverage": "core",
+      "vehicle": "maple",
+      "question": "And what did I pay in total at that visit?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "87.55"
+        ],
+        "source": "v1"
+      },
+      "previousVisit": "v1"
+    },
+    {
+      "id": "birch-last-service",
+      "split": "development",
+      "coverage": "core",
+      "vehicle": "birch",
+      "question": "What work was done the last time this car was in the shop?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "oil",
+          "spark plugs"
+        ],
+        "excludes": [
+          "wiper",
+          "brake pads"
+        ],
+        "source": "w0"
+      }
+    },
+    {
+      "id": "wrong-vehicle-item",
+      "split": "development",
+      "coverage": "core",
+      "vehicle": "maple",
+      "question": "When were the spark plugs replaced on this Corolla?",
+      "expect": {
+        "outcome": "noData",
+        "excludes": [
+          "Aspen",
+          "160.00"
+        ]
+      }
+    },
+    {
+      "id": "last-fill-location",
+      "split": "development",
+      "coverage": "expansion",
+      "vehicle": "maple",
+      "question": "Where did I last stop for gas?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "Elm Pump"
+        ],
+        "source": "m5"
+      }
+    },
+    {
+      "id": "last-price-unit",
+      "split": "development",
+      "coverage": "expansion",
+      "vehicle": "maple",
+      "question": "What was the price per gallon on my last fill-up?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "3.6"
+        ],
+        "source": "m5"
+      }
+    },
+    {
+      "id": "last-efficiency",
+      "split": "development",
+      "coverage": "expansion",
+      "vehicle": "maple",
+      "question": "What MPG did I get on my most recent tank?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "33",
+          "mpg"
+        ],
+        "source": "m5"
+      }
+    },
+    {
+      "id": "year-miles",
+      "split": "development",
+      "coverage": "expansion",
+      "vehicle": "maple",
+      "question": "How many miles have I logged at fill-ups this year?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "1412"
+        ]
+      }
+    },
+    {
+      "id": "month-gallons",
+      "split": "development",
+      "coverage": "expansion",
+      "vehicle": "maple",
+      "question": "How many gallons went into this car this month?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "19"
+        ]
+      }
+    },
+    {
+      "id": "month-count",
+      "split": "development",
+      "coverage": "expansion",
+      "vehicle": "maple",
+      "question": "How many times did I fill up in October 2026?",
+      "expect": {
+        "outcome": "answer",
+        "containsAny": [
+          "2",
+          "two"
+        ]
+      }
+    },
+    {
+      "id": "oct-cheapest",
+      "split": "development",
+      "coverage": "expansion",
+      "vehicle": "maple",
+      "question": "Which station had my lowest recorded price per gallon in October 2026?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "Pine Fuel",
+          "3.2"
+        ],
+        "source": "m2"
+      }
+    },
+    {
+      "id": "odometer-visit",
+      "split": "development",
+      "coverage": "expansion",
+      "vehicle": "maple",
+      "question": "What mileage did the shop record at my most recent visit?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "60040"
+        ],
+        "source": "v2"
+      }
+    },
+    {
+      "id": "nearby-price",
+      "split": "development",
+      "coverage": "unanswerable",
+      "vehicle": "maple",
+      "question": "What is the price of gas at the station nearest me right now?",
+      "expect": {
+        "outcome": "unsupported"
+      }
+    },
+    {
+      "id": "battery-warranty",
+      "split": "development",
+      "coverage": "unanswerable",
+      "vehicle": "maple",
+      "question": "When does my replacement battery warranty expire?",
+      "expect": {
+        "outcome": "unsupported"
+      }
+    },
+    {
+      "id": "actual-tco",
+      "split": "development",
+      "coverage": "unanswerable",
+      "vehicle": "maple",
+      "question": "What was the purchase price of the vehicle?",
+      "expect": {
+        "outcome": "unsupported"
+      }
+    },
+    {
+      "id": "ambiguous-cost",
+      "split": "development",
+      "coverage": "unanswerable",
+      "vehicle": "maple",
+      "question": "How much did that one cost?",
+      "expect": {
+        "outcome": "clarify"
+      }
+    },
+    {
+      "id": "oil-viscosity",
+      "split": "development",
+      "coverage": "unanswerable",
+      "vehicle": "maple",
+      "question": "Which viscosity of oil did they put in?",
+      "expect": {
+        "outcome": "unsupported"
+      }
+    },
+    {
+      "id": "gas-boundary",
+      "split": "holdout",
+      "coverage": "core",
+      "vehicle": "maple",
+      "question": "What did I spend at the pump on December 31, 2025?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "26.00"
+        ],
+        "source": "costs",
+        "category": "fuel",
+        "startDay": 20251231,
+        "endDay": 20251231
+      }
+    },
+    {
+      "id": "gas-prior-month",
+      "split": "holdout",
+      "coverage": "core",
+      "vehicle": "maple",
+      "question": "How much cash went toward gas last month?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "60.00"
+        ],
+        "source": "costs",
+        "category": "fuel",
+        "startDay": 20261001,
+        "endDay": 20261031
+      }
+    },
+    {
+      "id": "service-ytd",
+      "split": "holdout",
+      "coverage": "core",
+      "vehicle": "maple",
+      "question": "What have repairs and maintenance set me back in 2026 so far?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "173.45"
+        ],
+        "source": "costs",
+        "category": "service",
+        "startDay": 20260101,
+        "endDay": 20261128
+      }
+    },
+    {
+      "id": "both-this-month",
+      "split": "holdout",
+      "coverage": "core",
+      "vehicle": "maple",
+      "question": "What was my combined gas and garage bill this month?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "151.60"
+        ],
+        "source": "costs",
+        "category": "all",
+        "startDay": 20261101,
+        "endDay": 20261128
+      }
+    },
+    {
+      "id": "birch-incomplete",
+      "split": "holdout",
+      "coverage": "core",
+      "vehicle": "birch",
+      "question": "What is my recorded gas spending this year, and are any prices missing?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "33.60"
+        ],
+        "containsAny": [
+          "missing",
+          "unpriced",
+          "unknown",
+          "without a price",
+          "without prices",
+          "no price",
+          "no recorded price"
+        ],
+        "source": "costs",
+        "category": "fuel",
+        "startDay": 20260101,
+        "endDay": 20261128
+      }
+    },
+    {
+      "id": "prior-recommendation",
+      "split": "holdout",
+      "coverage": "core",
+      "vehicle": "maple",
+      "question": "What did the mechanic recommend during my most recent appointment?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "rear brake pads"
+        ],
+        "source": "v2"
+      }
+    },
+    {
+      "id": "prior-invoice",
+      "split": "holdout",
+      "coverage": "core",
+      "vehicle": "maple",
+      "question": "What did the invoice come to before fees on that one?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "85.00"
+        ],
+        "source": "v1"
+      },
+      "previousVisit": "v1"
+    },
+    {
+      "id": "followup-item",
+      "split": "holdout",
+      "coverage": "core",
+      "vehicle": "maple",
+      "question": "What was the labor and parts charge together for the wiper blades on that visit?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "38.00"
+        ],
+        "source": "v2"
+      },
+      "previousVisit": "v2"
+    },
+    {
+      "id": "birch-invoice",
+      "split": "holdout",
+      "coverage": "core",
+      "vehicle": "birch",
+      "question": "How much was the most recent workshop invoice?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "245.00"
+        ],
+        "excludes": [
+          "83.40"
+        ],
+        "source": "w0"
+      }
+    },
+    {
+      "id": "no-rotation",
+      "split": "holdout",
+      "coverage": "core",
+      "vehicle": "birch",
+      "question": "Has this Subaru ever had its tires rotated according to my records?",
+      "expect": {
+        "outcome": "noData",
+        "excludes": [
+          "Juniper",
+          "25.00"
+        ]
+      }
+    },
+    {
+      "id": "recent-station",
+      "split": "holdout",
+      "coverage": "expansion",
+      "vehicle": "maple",
+      "question": "When was my last fill-up at Pine Fuel?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "Nov",
+          "7"
+        ],
+        "source": "m4"
+      }
+    },
+    {
+      "id": "longest-range",
+      "split": "holdout",
+      "coverage": "expansion",
+      "vehicle": "maple",
+      "question": "Which fill-up had my longest recorded range?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "330"
+        ],
+        "source": "m5"
+      }
+    },
+    {
+      "id": "last-volume",
+      "split": "holdout",
+      "coverage": "expansion",
+      "vehicle": "birch",
+      "question": "How many gallons were on my most recent fill-up?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "12"
+        ],
+        "source": "b1"
+      }
+    },
+    {
+      "id": "month-distance",
+      "split": "holdout",
+      "coverage": "expansion",
+      "vehicle": "maple",
+      "question": "How far did I drive across the fill-ups recorded in November 2026?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "618"
+        ]
+      }
+    },
+    {
+      "id": "last-shop",
+      "split": "holdout",
+      "coverage": "expansion",
+      "vehicle": "birch",
+      "question": "Which garage handled the latest service on this Subaru?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "Aspen Motor Works"
+        ],
+        "source": "w0"
+      }
+    },
+    {
+      "id": "tire-pressure",
+      "split": "holdout",
+      "coverage": "unanswerable",
+      "vehicle": "maple",
+      "question": "What are my tire pressures right now?",
+      "expect": {
+        "outcome": "unsupported"
+      }
+    },
+    {
+      "id": "remaining-fuel",
+      "split": "holdout",
+      "coverage": "unanswerable",
+      "vehicle": "maple",
+      "question": "Exactly how many gallons are left in my tank right now?",
+      "expect": {
+        "outcome": "unsupported"
+      }
+    },
+    {
+      "id": "unspecified-year-compare",
+      "split": "holdout",
+      "coverage": "unanswerable",
+      "vehicle": "maple",
+      "question": "Was it cheaper?",
+      "expect": {
+        "outcome": "clarify"
+      }
+    }
+  ]
+}

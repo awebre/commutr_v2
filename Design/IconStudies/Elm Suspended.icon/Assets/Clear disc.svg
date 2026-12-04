@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><defs>
+<linearGradient id="pane" x1="14%" y1="0%" x2="86%" y2="100%"><stop stop-color="#e4fffa" stop-opacity=".38"/><stop offset=".4" stop-color="#bbf8fa" stop-opacity=".13"/><stop offset=".76" stop-color="#69c3ca" stop-opacity=".10"/><stop offset="1" stop-color="#b3edf2" stop-opacity=".28"/></linearGradient>
+<linearGradient id="rim" x1="10%" y1="0%" x2="87%" y2="100%"><stop stop-color="#ffffff"/><stop offset=".30" stop-color="#c2f0ee" stop-opacity=".82"/><stop offset=".65" stop-color="#7eb9c6" stop-opacity=".34"/><stop offset="1" stop-color="#d2faf4" stop-opacity=".9"/></linearGradient><radialGradient id="contact"><stop stop-color="#031e25" stop-opacity=".86"/><stop offset="1" stop-color="#031e25" stop-opacity="0"/></radialGradient></defs>
+
+<circle cx="512" cy="512" r="435" fill="url(#pane)" stroke="url(#rim)" stroke-width="6"/>
+</svg>

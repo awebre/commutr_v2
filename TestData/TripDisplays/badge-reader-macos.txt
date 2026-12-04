@@ -1,0 +1,10 @@
+citroen omission
+acura correct rejection
+development correct=0, wrong=0, omission=1, correct rejection=1
+insight correct rejection
+insight2 omission
+ridgeline omission
+touring Trip A 1365.2 mi correct
+insightjp Trip A 128.5 km correct
+insightjp2 Trip A 77.9 km correct
+holdout correct=3, wrong=0, omission=2, correct rejection=1

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs>
+<linearGradient id="rim" x1="0%" y1="0%" x2="65%" y2="100%"><stop stop-color="#e3ffff"/><stop offset=".25" stop-color="#50c7d2"/><stop offset=".62" stop-color="#248c9d"/><stop offset="1" stop-color="#66d4de"/></linearGradient>
+<linearGradient id="pane" x1="0%" y1="0%" x2="25%" y2="100%"><stop stop-color="#97f2fa" stop-opacity=".36"/><stop offset=".45" stop-color="#50c7d2" stop-opacity=".08"/><stop offset=".72" stop-color="#50c7d2" stop-opacity=".02"/><stop offset="1" stop-color="#50c7d2" stop-opacity=".26"/></linearGradient>
+<linearGradient id="sky" x2="90%" y2="80%"><stop stop-color="#efffff" stop-opacity=".32"/><stop offset="1" stop-color="#d1fbff" stop-opacity=".02"/></linearGradient>
+</defs>
+<rect x="135" y="334" width="754" height="356" rx="64" fill="url(#pane)" stroke="url(#rim)" stroke-width="17"/>
+<path d="M153 414 Q153 351 209 351 H731 Q533 373 401 432 Q275 481 153 482Z" fill="url(#sky)"/>
+<path d="M153 388 Q162 345 211 344 H539" fill="none" stroke="#ddffff" stroke-opacity=".78" stroke-width="5" stroke-linecap="round"/>
+<path d="M490 682 H817 Q861 682 877 645" fill="none" stroke="#bcffff" stroke-opacity=".6" stroke-width="5" stroke-linecap="round"/>
+</svg>

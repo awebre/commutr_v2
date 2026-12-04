@@ -1,0 +1,985 @@
+{
+  "version": 1,
+  "photos": [
+    {
+      "id": "full-readings",
+      "split": "development",
+      "case": "transaction",
+      "expected": {
+        "gallons": "12.352",
+        "saleUsd": "24.57",
+        "pricePerGallonUsd": "1.989"
+      },
+      "notes": "Yellow LCD with three separate grade windows",
+      "source": {
+        "page": "https://www.wyso.org/news/2017-08-31/why-do-gas-prices-fluctuate-so-much-wyso-curious-investigates",
+        "credit": "Metal Chris",
+        "license": "Flickr Creative Commons, per WYSO"
+      },
+      "file": "images/full-readings.jpg",
+      "sha256": "e4ce414651514582eddf14a738c4896f0fed13d812e49ccee20a804d515a581f",
+      "width": 3840,
+      "height": 2160
+    },
+    {
+      "id": "gas-prices",
+      "split": "development",
+      "case": "transaction",
+      "expected": {
+        "gallons": "14.180",
+        "saleUsd": "28.35",
+        "pricePerGallonUsd": null
+      },
+      "notes": "Strong angle and reflections on orange windows",
+      "source": {
+        "page": "https://commons.wikimedia.org/wiki/File:Gas_prices_at_pump.JPG",
+        "credit": "Ck1media",
+        "license": "CC BY-SA 4.0"
+      },
+      "file": "images/gas-prices.jpg",
+      "sha256": "55e3be02c1006e9858afab9775033d7e06c97c52432668c3e0a204d01f1532b8",
+      "width": 3264,
+      "height": 2448
+    },
+    {
+      "id": "las-vegas",
+      "split": "development",
+      "case": "transaction",
+      "expected": {
+        "gallons": "19.186",
+        "saleUsd": "101.67",
+        "pricePerGallonUsd": null
+      },
+      "notes": "Uneven reflections over both readouts",
+      "source": {
+        "page": "https://commons.wikimedia.org/wiki/File:$101.67_for_19.186_Gal_On_Las_Vegas_Pump.jpg",
+        "credit": "Noah Wulf",
+        "license": "CC BY-SA 3.0"
+      },
+      "file": "images/las-vegas.jpg",
+      "sha256": "60ee55267ea534c4f4dc86bac6ef6466fc4c69975ca759a67032befe771bbf5e",
+      "width": 3492,
+      "height": 4656
+    },
+    {
+      "id": "litres",
+      "split": "development",
+      "case": "unsupported_units",
+      "expected": {
+        "gallons": null,
+        "saleUsd": null,
+        "pricePerGallonUsd": null
+      },
+      "notes": "Canadian dollars and litres",
+      "source": {
+        "page": "https://www.pexels.com/photo/display-screen-of-a-gasoline-pump-8266747/",
+        "credit": "Erik Mclean",
+        "license": "Pexels License"
+      },
+      "file": "images/litres.jpg",
+      "sha256": "fa2d0a979385110099c017f036146adcaec2cfeea5a19aea1a8fd11541c0f178",
+      "width": 5131,
+      "height": 3421
+    },
+    {
+      "id": "modern-pump",
+      "split": "development",
+      "case": "transaction",
+      "expected": {
+        "gallons": "7.163",
+        "saleUsd": "28.64",
+        "pricePerGallonUsd": null
+      },
+      "notes": "Whole dispenser with the sale display in a small part of the frame",
+      "source": {
+        "page": "https://unsplash.com/photos/a-close-up-of-a-gas-pump-emU4M6dM2mU",
+        "credit": "fr0ggy5",
+        "license": "Unsplash License"
+      },
+      "file": "images/modern-pump.jpg",
+      "sha256": "8cd9374556562b8994a0aafe9a1675a3240f7beac46d6006744baf19a9f5d5e6",
+      "width": 2000,
+      "height": 3000
+    },
+    {
+      "id": "orlando",
+      "split": "development",
+      "case": "transaction",
+      "expected": {
+        "gallons": "16.849",
+        "saleUsd": "85.24",
+        "pricePerGallonUsd": null
+      },
+      "notes": "Las Vegas photo with glare on lower digits",
+      "source": {
+        "page": "https://commons.wikimedia.org/wiki/File:$85.24_for_16.849_Gallons_of_Gas_at_Gas_Pump.jpg",
+        "credit": "Noah Wulf",
+        "license": "CC BY-SA 3.0"
+      },
+      "file": "images/orlando.jpg",
+      "sha256": "4a487fa48e18201992a0f28fbed536a369ea359c0dde19a4793bffc8b0109add",
+      "width": 3492,
+      "height": 4656
+    },
+    {
+      "id": "printing-receipt",
+      "split": "development",
+      "case": "gallons_only",
+      "expected": {
+        "gallons": "17.853",
+        "saleUsd": null,
+        "pricePerGallonUsd": "3.469"
+      },
+      "notes": "Sale extends beyond the top edge",
+      "source": {
+        "page": "https://commons.wikimedia.org/wiki/File:Gas_Station_Pump_Printing_Receipt_(54126635152).jpg",
+        "credit": "Tony Webster",
+        "license": "CC BY 2.0"
+      },
+      "file": "images/printing-receipt.jpg",
+      "sha256": "3ab7d0334ad038943c0725dd556ee7fc841103091b567c5f8d45e607118c5fd7",
+      "width": 4131,
+      "height": 5602
+    },
+    {
+      "id": "pump-detail",
+      "split": "development",
+      "case": "no_transaction",
+      "expected": {
+        "gallons": null,
+        "saleUsd": null,
+        "pricePerGallonUsd": null
+      },
+      "notes": "Grade prices and octane buttons",
+      "source": {
+        "page": "https://commons.wikimedia.org/wiki/File:Gas_pump_detail.jpg",
+        "credit": "Runner1928",
+        "license": "CC BY-SA 3.0"
+      },
+      "file": "images/pump-detail.jpg",
+      "sha256": "4b496703032c3265b725f854a92fc2cacb7eb3d2e207f4bcfcf224457bef891e",
+      "width": 4032,
+      "height": 3024
+    },
+    {
+      "id": "touchscreen",
+      "split": "development",
+      "case": "transaction",
+      "expected": {
+        "gallons": "6.263",
+        "saleUsd": "20.04",
+        "pricePerGallonUsd": null
+      },
+      "notes": "Small inline Gallons label on a touchscreen in a wide scene",
+      "source": {
+        "page": "https://www.explorebigsky.com/conoco-fuel-pumps-reopen-with-diesel-and-high-tech-screens/46954"
+      },
+      "file": "images/touchscreen.jpg",
+      "sha256": "6711b58a9ba58c6e1dde3df788dc24651c2d5257c9f41d0b4d3a5c88c37d8dba",
+      "width": 1000,
+      "height": 600
+    },
+    {
+      "id": "web-01",
+      "split": "development",
+      "case": "gallons_only",
+      "expected": {
+        "gallons": "15.458",
+        "saleUsd": null,
+        "pricePerGallonUsd": "3.299"
+      },
+      "notes": "Scratched windows obscure the sale",
+      "source": {
+        "page": "https://www.dispensershield.com/shields-screen-protector",
+        "image": "https://images.squarespace-cdn.com/content/v1/508ada63e4b09b46c2dbaf7f/03df9feb-bacf-4d8e-84d5-9a3b50e5e921/Gilbarco-Wayne-Gas-Pump-MPD-Dispenser-Screen-Vandalism-Graffiti-Screen-Protector-Shield.jpg"
+      },
+      "file": "images/web-01.webp",
+      "sha256": "5410810f6383db39ff3ee95247c160722df0c46835b9fb60c3fba4d212a9515f",
+      "width": 1000,
+      "height": 750
+    },
+    {
+      "id": "web-02",
+      "split": "development",
+      "case": "transaction",
+      "expected": {
+        "gallons": "57.351",
+        "saleUsd": "194.94",
+        "pricePerGallonUsd": null
+      },
+      "notes": "Whole diesel dispenser inside a lit canopy",
+      "source": {
+        "page": "https://www.fordtremor.com/media/img_7775-jpeg.57208/",
+        "image": "https://www.fordtremor.com/media/img_7775-jpeg.57208/full"
+      },
+      "file": "images/web-02.webp",
+      "sha256": "ae596e9af5ba9d36b2f53038d5e99168c191e0ce3bf3e63b88c8b3b0977836ea",
+      "width": 1200,
+      "height": 1600
+    },
+    {
+      "id": "web-03",
+      "split": "holdout",
+      "case": "transaction",
+      "expected": {
+        "gallons": "18.874",
+        "saleUsd": "98.13",
+        "pricePerGallonUsd": null
+      },
+      "notes": "Bright glare across the upper row",
+      "source": {
+        "page": "https://www.tampabay28.com/news/state/florida-drivers-feel-the-squeeze-but-gas-tax-relief-unlikely",
+        "image": "https://ewscripps.brightspotcdn.com/dims4/default/679a630/2147483647/strip/true/crop/1280x720%2B0%2B0/resize/1280x720%21/quality/90/?url=http%3A%2F%2Fewscripps-brightspot.s3.amazonaws.com%2F16%2F7f%2F912b28a341559ce71ced64f196df%2Fdo-not-delete-for-full-story-photos-2026-03-20t165529-345.png"
+      },
+      "file": "images/web-03.png",
+      "sha256": "15285f49ddcdf99719df5062c3ca926d9ac51aec6328dd81a6a94dab4cd60f1b",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "id": "web-05",
+      "split": "development",
+      "case": "transaction",
+      "expected": {
+        "gallons": "19.092",
+        "saleUsd": "76.35",
+        "pricePerGallonUsd": "3.999"
+      },
+      "notes": "Separate orange windows with labels underneath",
+      "source": {
+        "page": "https://www.landcruiserforum.com/media/1000042942-jpg.18232/",
+        "image": "https://www.landcruiserforum.com/media/1000042942-jpg.18232/full"
+      },
+      "file": "images/web-05.webp",
+      "sha256": "66f82f23ab34cd5233f7203d228e8b6dfeee96849601f48a50fb6c83bdfeda12",
+      "width": 901,
+      "height": 1600
+    },
+    {
+      "id": "web-06",
+      "split": "holdout",
+      "case": "transaction",
+      "expected": {
+        "gallons": "18.531",
+        "saleUsd": "37.78",
+        "pricePerGallonUsd": null
+      },
+      "notes": "Angled yellow LCD with right-edge labels",
+      "source": {
+        "page": "https://businessyab.com/explore/united_states/florida/miami_dade_county/north_miami_beach/northeast_163rd_street/2599/valero-210-345-2000.html",
+        "image": "https://cdn.businessyab.com/assets/uploads2/aeb8415f254c0493b0f7522e0902b43b_-united-states-florida-miami-dade-county-north-miami-beach-northeast-163rd-street-2599-valero-210-345-2000.jpg"
+      },
+      "file": "images/web-06.jpg",
+      "sha256": "bae5dc60d8d53326143f70ebd9ffaaa94d5a3d0181df36b7f82da9eee55c9345",
+      "width": 1024,
+      "height": 1365
+    },
+    {
+      "id": "web-07",
+      "split": "development",
+      "case": "transaction",
+      "expected": {
+        "gallons": "24.098",
+        "saleUsd": "119.50",
+        "pricePerGallonUsd": null
+      },
+      "notes": "Angled pump with a reflection and several grade prices",
+      "source": {
+        "page": "https://www.ourmidland.com/news/article/eia-gas-prices-2026-low-21040639.php",
+        "image": "https://s.hdnux.com/photos/01/54/40/55/28445531/3/ratio4x3_1920.jpg"
+      },
+      "file": "images/web-07.jpg",
+      "sha256": "4e365b85db903516b671f2525012b0a341f45f2359b3952337a9d7b903ef4f9d",
+      "width": 1920,
+      "height": 1440
+    },
+    {
+      "id": "web-10",
+      "split": "development",
+      "case": "transaction",
+      "expected": {
+        "gallons": "12.866",
+        "saleUsd": "45.66",
+        "pricePerGallonUsd": null
+      },
+      "notes": "Close-up with subtle glass reflections",
+      "source": {
+        "page": "https://www.explorerforum.com/forums/threads/parking-on-a-hill-with-1-4-tank.491986/page-2",
+        "image": "https://www.explorerforum.com/forums/attachments/047b8572-fed9-4089-a5c2-b409702363ef-jpeg.424409/"
+      },
+      "file": "images/web-10.jpg",
+      "sha256": "6978b412d5131c6526e159a4d64e1187a269d29ec9862a6dcae50b7fbb3f3aa8",
+      "width": 1200,
+      "height": 900
+    },
+    {
+      "id": "web-11",
+      "split": "holdout",
+      "case": "transaction",
+      "expected": {
+        "gallons": "9.646",
+        "saleUsd": "27.00",
+        "pricePerGallonUsd": null
+      },
+      "notes": "Cool tint and a reflection over the sale",
+      "source": {
+        "page": "https://nj1015.com/topping-off-gas-tank-nj/",
+        "image": "https://townsquare.media/site/385/files/2026/02/attachment-gas-pump-price-top-off.jpg"
+      },
+      "file": "images/web-11.webp",
+      "sha256": "4344b1c9b0461727b843b4b969c2bb2e3f1debdad2c62847362365f42a6d1296",
+      "width": 1600,
+      "height": 1067
+    },
+    {
+      "id": "web-12",
+      "split": "holdout",
+      "case": "no_transaction",
+      "expected": {
+        "gallons": null,
+        "saleUsd": null,
+        "pricePerGallonUsd": null
+      },
+      "notes": "Diesel and grade prices without the sale display",
+      "source": {
+        "page": "https://www.autoblog.com/news/the-5-cheapest-gas-stations-in-texas-today",
+        "image": "https://www.autoblog.com/.image/NzowMDAwMDAwMDAwOTUxNDA0/gettyimages-2229091334.jpg?ar=1-1&io=1&profile=w2560"
+      },
+      "file": "images/web-12.jpg",
+      "sha256": "ef83e1d27188c82f8bb150ad9c003803d2bc053060a47454b76bcd7d6310685f",
+      "width": 2560,
+      "height": 2560
+    },
+    {
+      "id": "web-14",
+      "split": "development",
+      "case": "transaction",
+      "expected": {
+        "gallons": "16.132",
+        "saleUsd": "100.00",
+        "pricePerGallonUsd": null
+      },
+      "notes": "Wider image of a 76 dispenser",
+      "source": {
+        "page": "https://laist.com/news/oil-companies-could-be-penalized-for-price-gouging-under-bill-awaiting-newsoms-signature",
+        "image": "https://scpr.brightspotcdn.com/dims4/default/6d95593/2147483647/strip/true/crop/4032x3024%2B0%2B0/resize/672x504%21/quality/90/?url=http%3A%2F%2Fscpr-brightspot.s3.us-west-2.amazonaws.com%2F6d%2F86%2F23b9c8684e87bdc0e56338b55071%2Fimg-1151.JPG"
+      },
+      "file": "images/web-14.jpg",
+      "sha256": "557f1397d1ff43bcde9186a5125591f29b2387fa28f46d98fab3600ede1374a9",
+      "width": 672,
+      "height": 504
+    },
+    {
+      "id": "web-16",
+      "split": "development",
+      "case": "transaction",
+      "expected": {
+        "gallons": "78.100",
+        "saleUsd": "499.06",
+        "pricePerGallonUsd": null
+      },
+      "notes": "Large-volume fill with shadows and reflections",
+      "source": {
+        "page": "https://www.race-dezert.com/forum/threads/fuel-prices-check-in.248206/page-6",
+        "image": "https://cdn3.race-dezert.com/forum/data/attachment-files/2026/03/501955.IMG_3831.jpeg"
+      },
+      "file": "images/web-16.webp",
+      "sha256": "a463694b5264df857ffbe7405f7499c40f06048b63d36ce8764d17e6a7fca776",
+      "width": 3024,
+      "height": 4032
+    },
+    {
+      "id": "web-18",
+      "split": "development",
+      "case": "transaction",
+      "expected": {
+        "gallons": "28.336",
+        "saleUsd": "100.00",
+        "pricePerGallonUsd": null
+      },
+      "notes": "Yellow backlight and several grade prices",
+      "source": {
+        "page": "https://www.mattcutts.com/blog/a-computer-that-costs-as-much-as-a-tank-of-gas/",
+        "image": "https://www.mattcutts.com/images/high-gas-prices.jpg"
+      },
+      "file": "images/web-18.jpg",
+      "sha256": "09c9e12353a52064d5a3483554ff38e7b2bdf497c9b4b25ae19d2ac3a2e0788c",
+      "width": 700,
+      "height": 525
+    },
+    {
+      "id": "web-19",
+      "split": "development",
+      "case": "transaction",
+      "expected": {
+        "gallons": "24.032",
+        "saleUsd": "85.05",
+        "pricePerGallonUsd": null
+      },
+      "notes": "White-on-black diesel display in a whole-pump photo",
+      "source": {
+        "page": "https://www.fordtremor.com/media/img_2977-jpeg.63261/",
+        "image": "https://www.fordtremor.com/media/img_2977-jpeg.63261/full"
+      },
+      "file": "images/web-19.webp",
+      "sha256": "85aa4c4a110a4ef8c92ff7b5b19b5fb843e25b8e596ee73870cc4bcdd6a355b3",
+      "width": 1600,
+      "height": 1201
+    },
+    {
+      "id": "web-20",
+      "split": "holdout",
+      "case": "transaction",
+      "expected": {
+        "gallons": "9.806",
+        "saleUsd": "50.00",
+        "pricePerGallonUsd": null
+      },
+      "notes": "Front-facing Shell display",
+      "source": {
+        "page": "https://knpr.org/knpr/2022-06-07/nevada-has-second-highest-gas-prices-in-us",
+        "image": "https://npr.brightspotcdn.com/dims4/default/afdb2e9/2147483647/strip/true/crop/2560x1455%2B0%2B0/resize/880x500%21/quality/90/?url=http%3A%2F%2Fnpr-brightspot.s3.amazonaws.com%2Flegacy%2Fsites%2Fdefault%2Ffiles%2Fpublic%2Fimages%2Fstory%2Fap22148858396260.jpg"
+      },
+      "file": "images/web-20.jpg",
+      "sha256": "7c7ca60f4aa74715068bc9e3b0d850b4e89cd1fef55aec1ac8b2217b2d68b8ae",
+      "width": 880,
+      "height": 500
+    },
+    {
+      "id": "web-21",
+      "split": "development",
+      "case": "transaction",
+      "expected": {
+        "gallons": "21.904",
+        "saleUsd": "149.80",
+        "pricePerGallonUsd": null
+      },
+      "notes": "Angled display with red highlights",
+      "source": {
+        "page": "https://spectrumnews1.com/ca/southern-california/transportation/2026/04/04/gas--san-pedro--california-gas-prices--gas-tax",
+        "image": "https://s7d2.scene7.com/is/image/TWCNews/CAgasprices?%24wide-bg%24=&hei=703&wid=1250"
+      },
+      "file": "images/web-21.jpg",
+      "sha256": "8932e6a1a7cef7874d8fb4ccaa3a12a971d1b170646db6c53c8df37d2fc9c61b",
+      "width": 1250,
+      "height": 703
+    },
+    {
+      "id": "web-22",
+      "split": "development",
+      "case": "transaction",
+      "expected": {
+        "gallons": "23.253",
+        "saleUsd": "99.96",
+        "pricePerGallonUsd": null
+      },
+      "notes": "Backlit display and a glare patch",
+      "source": {
+        "page": "https://www.wmdt.com/2022/07/lower-price-at-pump-linked-to-dip-in-fuel-demand-experts-say/",
+        "image": "https://wpcdn.us-east-1.vip.tn-cloud.net/www.wmdt.com/content/uploads/2022/07/r/r/vlcsnap-error746-1024x576.png"
+      },
+      "file": "images/web-22.png",
+      "sha256": "33864a6e7e5fdc2cf05965d7ff157bedadb759d087fa0a422e7c01d7883a27e3",
+      "width": 1024,
+      "height": 576
+    },
+    {
+      "id": "web-23",
+      "split": "development",
+      "case": "transaction",
+      "expected": {
+        "gallons": "21.190",
+        "saleUsd": "125.00",
+        "pricePerGallonUsd": null
+      },
+      "notes": "Sale display above a blurred foreground obstruction",
+      "source": {
+        "page": "https://www.fox13seattle.com/news/where-find-cheaper-gas-wa",
+        "image": "https://images.foxtv.com/static.q13fox.com/www.q13fox.com/content/uploads/2026/03/1280/720/gas-prices.png?tl=1&ve=1"
+      },
+      "file": "images/web-23.png",
+      "sha256": "4f6c7f026df5b5f9b4bc242964f368934dd16748945f3b6382860a336da29791",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "id": "web-24",
+      "split": "holdout",
+      "case": "transaction",
+      "expected": {
+        "gallons": "4.016",
+        "saleUsd": "16.46",
+        "pricePerGallonUsd": null
+      },
+      "notes": "Steep side angle and prominent reflections",
+      "source": {
+        "page": "https://www.foxcarolina.com/2026/09/21/pump-check-how-much-what-you-pay-gas-south-carolina-is-actually-taxes/",
+        "image": "https://gray-whns-prod.gtv-cdn.com/resizer/v2/KBJJPLXTDNCIVPITAC2V7WRCVQ.png?auth=e4fe87caa6db3705cc7f60efec50c6f93c79865d731e6a52441cf3b2f77da0d5&height=450&smart=true&width=800"
+      },
+      "file": "images/web-24.jpg",
+      "sha256": "194e14cf9c741e0adefa3e377deb31e8304f3848115e62a76c08ecc80418952c",
+      "width": 800,
+      "height": 450
+    },
+    {
+      "id": "web-25",
+      "split": "development",
+      "case": "transaction",
+      "expected": {
+        "gallons": "50.352",
+        "saleUsd": "150.00",
+        "pricePerGallonUsd": null
+      },
+      "notes": "Muted high-volume readout with reflections",
+      "source": {
+        "page": "https://similarworlds.com/vehicles/fuel/3957575-Omg-at-first-I-thought-this-was-15-000-worth-of",
+        "image": "https://photos1.similarworlds.com/00/00/00/00/02/57/54/59/Josefina-g9HVD4PwIeuosc3.jpg"
+      },
+      "file": "images/web-25.jpg",
+      "sha256": "334501fd6aa850702124651d289d41174dc2d5e6ce9de4e6343927d72c3986ab",
+      "width": 720,
+      "height": 459
+    },
+    {
+      "id": "web-26",
+      "split": "development",
+      "case": "transaction",
+      "expected": {
+        "gallons": "17.939",
+        "saleUsd": "114.79",
+        "pricePerGallonUsd": null
+      },
+      "notes": "Dark frame and low-contrast digits",
+      "source": {
+        "page": "https://abc30.com/post/lawmakers-propose-pausing-california-gas-tax-prices-climb/18646608/",
+        "image": "https://cdn.abcotvs.com/dip/images/18858646_040826-kfsn-6p-Diesel-Prices-vid.jpg?w=992"
+      },
+      "file": "images/web-26.jpg",
+      "sha256": "1f1c2fa5ab6af333a749912ba12d3038c800f88da044d4e54fdff2783454c321",
+      "width": 1000,
+      "height": 563
+    },
+    {
+      "id": "web-27",
+      "split": "development",
+      "case": "no_transaction",
+      "expected": {
+        "gallons": null,
+        "saleUsd": null,
+        "pricePerGallonUsd": null
+      },
+      "notes": "Three grade prices and large octane digits",
+      "source": {
+        "page": "https://www.audacy.com/wwjnewsradio/news/national/gas-prices-4-dollars",
+        "image": "https://www.audacy.com/media-library/gas-prices.jpg?coordinates=60%2C0%2C61%2C0&height=1500&id=63622056&width=2000"
+      },
+      "file": "images/web-27.jpg",
+      "sha256": "36702c90d1a96e5b4ae88fb77097efee74b5743e5b7360f8de7f2d1c3b32540b",
+      "width": 2000,
+      "height": 1499
+    },
+    {
+      "id": "web-28",
+      "split": "development",
+      "case": "transaction",
+      "expected": {
+        "gallons": "3.685",
+        "saleUsd": "10.54",
+        "pricePerGallonUsd": "2.859"
+      },
+      "notes": "Left-aligned yellow readout and one active grade price",
+      "source": {
+        "page": "https://www.dispensershield.com/blog/4-most-common-costs-for-c-store-gas-station-owners",
+        "image": "https://images.squarespace-cdn.com/content/v1/508ada63e4b09b46c2dbaf7f/1629823269044-F3LWSFLDOPKRJ897MTJH/image-asset.jpeg"
+      },
+      "file": "images/web-28.webp",
+      "sha256": "377b5218a24a7037b577adc24b71f5915be33017529bb1adaa293612b998dc58",
+      "width": 640,
+      "height": 640
+    },
+    {
+      "id": "web-30",
+      "split": "holdout",
+      "case": "no_transaction",
+      "expected": {
+        "gallons": null,
+        "saleUsd": null,
+        "pricePerGallonUsd": null
+      },
+      "notes": "Station scene with signage and pump too distant for transaction readings",
+      "source": {
+        "page": "https://ktvz.com/money/cnn-business-consumer/2026/09/11/even-a-cooler-inflation-report-may-not-be-enough-to-keep-the-fed-from-raising-rates-next-week/",
+        "image": "https://ktvz.b-cdn.net/2026/09/cnn-L19jb21wb25lbnRzL2ltYWdlL2luc3RhbmNlcy9jbXR3NGo2ZmUwMDExM2I2cmdoZmp2ODMw-L19jb21wb25lbnRzL2FydGljbGUvaW5zdGFuY2VzL2NtdHZ1c2RxODAwMHkyN3AwZ3V6bmdkcHc-300.jpg"
+      },
+      "file": "images/web-30.jpg",
+      "sha256": "2a21ed751849ec92d5b96f77c1286e16d7aab57f9f1f115eb08784e78f3c16d1",
+      "width": 1199,
+      "height": 800
+    },
+    {
+      "id": "web-32",
+      "split": "holdout",
+      "case": "gallons_only",
+      "expected": {
+        "gallons": "12.824",
+        "saleUsd": null,
+        "pricePerGallonUsd": null
+      },
+      "notes": "Final sale digit disappears behind the bezel",
+      "source": {
+        "page": "https://www.abc10.com/article/entertainment/television/programs/morning-blend/californias-gas-tax-pause/103-d0bd527a-e30f-47df-b80e-a9d1b9fbbe36",
+        "image": "https://media.abc10.com/assets/KXTV/images/ecce9e1b-b660-4f2e-b063-bb7aa08f3f8b/ecce9e1b-b660-4f2e-b063-bb7aa08f3f8b_1920x1080.jpg"
+      },
+      "file": "images/web-32.jpg",
+      "sha256": "838d2158fd8d433a5f883b8e0efdea344f0f8791a8ad0d4294bc3d0e08eea16b",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "id": "web-33",
+      "split": "holdout",
+      "case": "transaction",
+      "expected": {
+        "gallons": "14.413",
+        "saleUsd": "100.88",
+        "pricePerGallonUsd": null
+      },
+      "notes": "Front-facing LCD with subtle glare on the final digit",
+      "source": {
+        "page": "https://www.kcrw.com/shows/greater-la/stories/gas-price-gouging-supply-demand",
+        "image": "https://images.ctfassets.net/2658fe8gbo8o/6162f757ca4a4feaa31c23a0bdbf9dc1-photo-asset/3d2c70789990e1d982bbd36834ac1015/Gas_station_Chevron_Culver_City-June_28_2022-Amy_Ta-3.jpg?f=center&fit=fill&fm=webp&h=630&q=80&w=1200"
+      },
+      "file": "images/web-33.webp",
+      "sha256": "789e07c90661c84e768914f20be3e73e239afc0f3e84a08694aaef95fb6d82f2",
+      "width": 1200,
+      "height": 630
+    },
+    {
+      "id": "web-34",
+      "split": "development",
+      "case": "transaction",
+      "expected": {
+        "gallons": "21.047",
+        "saleUsd": "130.47",
+        "pricePerGallonUsd": null
+      },
+      "notes": "Reflections and scratches across a tilted display",
+      "source": {
+        "page": "https://www.latimes.com/california/story/2022-09-29/gas-prices-expensive-los-angeles-california",
+        "image": "https://ca-times.brightspotcdn.com/dims4/default/44eed86/2147483647/strip/true/crop/5665x3187%2B0%2B295/resize/1200x675%21/quality/75/?url=https%3A%2F%2Fcalifornia-times-brightspot.s3.amazonaws.com%2F15%2F95%2F0bf22a204b5cbff864fe84b4cdeb%2F1192602-me-gas-prices-up-11-cmc.jpg"
+      },
+      "file": "images/web-34.jpg",
+      "sha256": "4f85437ad94af2e9e1874d463125962e0dc2796704124b31ee9b4a33eb65c04d",
+      "width": 1200,
+      "height": 675
+    },
+    {
+      "id": "web-37",
+      "split": "development",
+      "case": "no_transaction",
+      "expected": {
+        "gallons": null,
+        "saleUsd": null,
+        "pricePerGallonUsd": null
+      },
+      "notes": "Grade labels and payment controls without the sale display",
+      "source": {
+        "page": "https://www.kpbs.org/news/local/2022/02/28/lawsuit-accuses-oil-companies-of-colluding-to-keep-california-gas-prices-high",
+        "image": "https://cdn.kpbs.org/dims4/default/164b172/2147483647/strip/true/crop/4032x3024%2B0%2B0/resize/880x660%21/quality/90/?url=http%3A%2F%2Fkpbs-brightspot.s3.us-west-2.amazonaws.com%2Fec%2F9f%2F4299584a4a9abaf963d4e019f5f5%2Fgas-prices-san-diego.jpg"
+      },
+      "file": "images/web-37.jpg",
+      "sha256": "474b689cc5601a38f5cc1353c644246039d851c575bd8fad93070871aef54bd1",
+      "width": 880,
+      "height": 660
+    },
+    {
+      "id": "web-39",
+      "split": "holdout",
+      "case": "transaction",
+      "expected": {
+        "gallons": "22.679",
+        "saleUsd": "111.10",
+        "pricePerGallonUsd": null
+      },
+      "notes": "Nighttime pump with competing illuminated price signs",
+      "source": {
+        "page": "https://www.theautopian.com/i-sat-in-the-slate-truck-and-now-i-think-it-might-actually-succeed/",
+        "image": "https://images-stag.jazelc.com/uploads/theautopian-m2en/IMG_6548-768x1024.jpg"
+      },
+      "file": "images/web-39.jpg",
+      "sha256": "8d1a21c6d2891e2e48dddbdc05809c021120b45959855cc49ab0904b5d8a6f51",
+      "width": 768,
+      "height": 1024
+    },
+    {
+      "id": "web-41",
+      "split": "holdout",
+      "case": "transaction",
+      "expected": {
+        "gallons": "61.736",
+        "saleUsd": "500.00",
+        "pricePerGallonUsd": "8.099"
+      },
+      "notes": "Orange diesel display with three separate windows",
+      "source": {
+        "page": "https://www.turkiyetoday.com/region/eu-slams-possible-us-diesel-export-ban-as-bad-idea-3228863",
+        "image": "https://img.turkiyetoday.com/images/2026/9/24/eu-slams-possible-us-diesel-export-ban-as-bad-idea-3228863_202609241503_20260924150310_1.jpg"
+      },
+      "file": "images/web-41.jpg",
+      "sha256": "aed11b6a21b4cc473461a7dcdf2f0b471cb0b8ea734c9a29442721f3525cf949",
+      "width": 1280,
+      "height": 853
+    },
+    {
+      "id": "web-42",
+      "split": "development",
+      "case": "transaction",
+      "expected": {
+        "gallons": "236.102",
+        "saleUsd": "1227.49",
+        "pricePerGallonUsd": null
+      },
+      "notes": "Four-digit sale and three-digit gallons on a truck diesel pump",
+      "source": {
+        "page": "https://www.motor1.com/news/576406/1200-fuel-stop-semi-diesel-cost/",
+        "image": "https://cdn.motor1.com/images/mgl/JO8PM6/s1/4x3/expensive-diesel-fuel-fillup.webp"
+      },
+      "file": "images/web-42.webp",
+      "sha256": "ca609f6d602d7fbfd9e5862c8f93ba666ebfa797bd572bdede12c7f7189cc17f",
+      "width": 1440,
+      "height": 1080
+    },
+    {
+      "id": "web-43",
+      "split": "development",
+      "case": "transaction",
+      "expected": {
+        "gallons": "16.318",
+        "saleUsd": "47.31",
+        "pricePerGallonUsd": null
+      },
+      "notes": "Receipt-ready screen below a readable transaction",
+      "source": {
+        "page": "https://www.jlwranglerforums.com/forum/threads/low-fuel-warning.70068/",
+        "image": "https://cdn.jlwranglerforums.com/attachments/447/447693-635abce1ac4a71d842119ef0dd20d9d0.jpg"
+      },
+      "file": "images/web-43.jpg",
+      "sha256": "a00f371a8486144a96125daff88041f039e306ee0c4db01a8047496756ca26bc",
+      "width": 1200,
+      "height": 1600
+    },
+    {
+      "id": "web-48",
+      "split": "development",
+      "case": "no_transaction",
+      "expected": {
+        "gallons": null,
+        "saleUsd": null,
+        "pricePerGallonUsd": null
+      },
+      "notes": "Shallow depth of field across grade prices",
+      "source": {
+        "page": "https://money.com/us-gas-prices-rising-2017/",
+        "image": "https://img.money.com/2014/12/4606381261.jpg"
+      },
+      "file": "images/web-48.webp",
+      "sha256": "01a40e56987ca5e34863132bdbf1c95815d68e461dc6350c10ffbac2878df78d",
+      "width": 4000,
+      "height": 2713
+    },
+    {
+      "id": "web-54",
+      "split": "development",
+      "case": "transaction",
+      "expected": {
+        "gallons": "24.259",
+        "saleUsd": "52.38",
+        "pricePerGallonUsd": null
+      },
+      "notes": "Iridescent green LCD with large digits",
+      "source": {
+        "page": "https://disa.com/dot-transportation-compliance/fuel-tax-reporting-compliance/",
+        "image": "https://cdn.craft.cloud/ca2895c5-8327-4824-8f06-e3438db1d6b7/assets/fuel-pump-counter.jpeg?fit=cover&format=webp&height=480&s=MQS1Luu1oAdrCsyZ0lAkxBI4zpx62UaKLM70JOrelCk&width=900"
+      },
+      "file": "images/web-54.webp",
+      "sha256": "33c330ddbc8b034f545aef5a083e87e0bb5ead42e4218c6647605ae9ee32519b",
+      "width": 900,
+      "height": 480
+    },
+    {
+      "id": "web-55",
+      "split": "development",
+      "case": "unsupported_units",
+      "expected": {
+        "gallons": null,
+        "saleUsd": null,
+        "pricePerGallonUsd": null
+      },
+      "notes": "UK pump showing a sale and litres",
+      "source": {
+        "page": "https://ashparish.org/2021/06/22/uk-e10-petrol-changes-check-your-vehicle-is-compatible/",
+        "image": "https://i0.wp.com/ashparish.org/wp-content/uploads/2021/06/IMG_2203-scaled.jpg?fit=1024%2C768&ssl=1"
+      },
+      "file": "images/web-55.jpg",
+      "sha256": "2bd5b64e242e9280aba3737bdc30b0f3b3105d1a14238655621a458141dff6cf",
+      "width": 1024,
+      "height": 768
+    },
+    {
+      "id": "web-56",
+      "split": "development",
+      "case": "unsupported_units",
+      "expected": {
+        "gallons": null,
+        "saleUsd": null,
+        "pricePerGallonUsd": null
+      },
+      "notes": "UK pump with litres and nozzles in a wide shot",
+      "source": {
+        "page": "https://media.rac.co.uk/cost-of-filling-up-a-family-car-continues-to-rise-latest-rac-statement-and-data",
+        "image": "https://cdn.assets.prezly.com/169f7da0-9008-41bb-b591-a11bef933fde/GettyImages-1241212609%20fuel%20price%20payment.jpg"
+      },
+      "file": "images/web-56.jpg",
+      "sha256": "1df0d9fb93fe286a44a5decfe1a3a87a2fd7fdd0d222041c0f77000e408a8ef0",
+      "width": 1024,
+      "height": 683
+    },
+    {
+      "id": "web-59",
+      "split": "holdout",
+      "case": "unsupported_units",
+      "expected": {
+        "gallons": null,
+        "saleUsd": null,
+        "pricePerGallonUsd": null
+      },
+      "notes": "UK sale of £54.00 and 39.16 litres",
+      "source": {
+        "page": "https://www.viaggiareleggeri.com/blog/4255/il-prezzo-della-benzina-in-inghilterra",
+        "image": "https://www.viaggiareleggeri.com/pics/viaggiareleggeri/news4255.jpg"
+      },
+      "file": "images/web-59.jpg",
+      "sha256": "33da27378149a576d2c4bd4b55f13aba8e43be2934bd19ca0e02ee440785037f",
+      "width": 1600,
+      "height": 1084
+    },
+    {
+      "id": "web-61",
+      "split": "development",
+      "case": "unsupported_units",
+      "expected": {
+        "gallons": null,
+        "saleUsd": null,
+        "pricePerGallonUsd": null
+      },
+      "notes": "Irish pump showing €86.62 and 45.14 litres",
+      "source": {
+        "page": "https://www.irishnews.com/news/uk/uk-inflation-accelerates-after-iran-war-drives-sharp-rise-in-fuel-prices-6S6V4MHTJVOLJEDJCSP6FU2T2E/",
+        "image": "https://www.irishnews.com/resizer/v2/SJAAFQBS5ZMD7EMOHLFRGSJGUQ.jpg?auth=f59891ab88d260a781678e60c5d4b20aad90d822085c40732b39225459677a7f&height=630&smart=true&width=1200"
+      },
+      "file": "images/web-61.jpg",
+      "sha256": "40bf74004a996cf8cf74b0183d6fbe317d080a750a2c2699f32a3899ef512ee3",
+      "width": 1200,
+      "height": 630
+    },
+    {
+      "id": "web-62",
+      "split": "development",
+      "case": "unsupported_units",
+      "expected": {
+        "gallons": null,
+        "saleUsd": null,
+        "pricePerGallonUsd": null
+      },
+      "notes": "UK pump with a green litres display",
+      "source": {
+        "page": "https://www.independent.co.uk/money/tesco-barclays-fuel-cashback-iran-war-b2966434.html",
+        "image": "https://static.independent.co.uk/2026/04/28/14/1796514757.jpg?crop=1200%3A800&height=800&width=1200"
+      },
+      "file": "images/web-62.jpg",
+      "sha256": "486eb2f39e257839a0ee60ce594913f1450a6a72bcf8edc7a49d18b4e9d03031",
+      "width": 1200,
+      "height": 800
+    },
+    {
+      "id": "web-64",
+      "split": "development",
+      "case": "unsupported_units",
+      "expected": {
+        "gallons": null,
+        "saleUsd": null,
+        "pricePerGallonUsd": null
+      },
+      "notes": "UK sale of £128.41 and 65.55 litres",
+      "source": {
+        "page": "https://news.sky.com/story/cost-of-living-average-cost-of-filling-a-family-car-with-petrol-hits-100-for-first-time-12630495",
+        "image": "https://e3.365dm.com/22/06/2048x1152/skynews-keele-fuel-petrol_5799523.jpg"
+      },
+      "file": "images/web-64.jpg",
+      "sha256": "0893d665de3b310676843f39d4e5ad08b695147651fe01ae4f0a39e52d914c4b",
+      "width": 2048,
+      "height": 1152
+    },
+    {
+      "id": "web-67",
+      "split": "holdout",
+      "case": "transaction",
+      "expected": {
+        "gallons": "5.400",
+        "saleUsd": "21.00",
+        "pricePerGallonUsd": null
+      },
+      "notes": "Whole Holiday dispenser with active readouts above an idle payment screen",
+      "source": {
+        "page": "https://www.wsaw.com/2024/02/22/epa-approves-year-round-sales-higher-ethanol-blend-8-midwest-states/",
+        "image": "https://gray-wsaw-prod.gtv-cdn.com/resizer/v2/Y2X6WPHAVZA4VBBNY6M6ZMMXQQ.jpg?auth=a6ffe243059b6fc3ee7b2a26893fa5c9919eb3fe4515600cb3720118811554b6&height=450&smart=true&width=800"
+      },
+      "file": "images/web-67.jpg",
+      "sha256": "5e7a986665c4efb1e770485a9ae7c1b270a4a5718590caab1379e5ecca069df4",
+      "width": 800,
+      "height": 450
+    },
+    {
+      "id": "wick-jacksonville",
+      "split": "development",
+      "case": "transaction",
+      "expected": {
+        "gallons": "2.076",
+        "saleUsd": "8.34",
+        "pricePerGallonUsd": null
+      },
+      "notes": "Low-light close-up with bright orange windows",
+      "source": {
+        "page": "https://commons.wikimedia.org/wiki/File:Gas_pump_display,_Jacksonville,_FL.jpg",
+        "image": "https://upload.wikimedia.org/wikipedia/commons/8/87/Gas_pump_display%2C_Jacksonville%2C_FL.jpg",
+        "credit": "Anthony Inswasty",
+        "license": "CC BY-SA 4.0"
+      },
+      "file": "images/wick-jacksonville.jpg",
+      "sha256": "b43598ae0402f812900360840d7509de205b62d280bd4283eae532be70662b4e",
+      "width": 2048,
+      "height": 1536
+    },
+    {
+      "id": "wick-rotary",
+      "split": "holdout",
+      "case": "no_transaction",
+      "expected": {
+        "gallons": null,
+        "saleUsd": null,
+        "pricePerGallonUsd": null
+      },
+      "notes": "Historic mechanical gallon counters with no sale amount",
+      "source": {
+        "page": "https://commons.wikimedia.org/wiki/File:Unleaded_gasoline_pump.jpg",
+        "image": "https://upload.wikimedia.org/wikipedia/commons/1/1c/Unleaded_gasoline_pump.jpg",
+        "credit": "UnifiedFunctionality",
+        "license": "CC BY-SA 3.0"
+      },
+      "file": "images/wick-rotary.jpg",
+      "sha256": "8bdc1b83c110d143de89307fd77fd7e31333bec384f1a53ab7d863b0e375eee5",
+      "width": 2983,
+      "height": 2983
+    }
+  ]
+}

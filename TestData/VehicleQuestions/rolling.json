@@ -1,0 +1,115 @@
+{
+  "referenceDay": 20261128,
+  "vehicles": [
+    {
+      "id": "car",
+      "make": "Honda",
+      "model": "Insight",
+      "year": "2019",
+      "fillUps": [
+        {
+          "id": "0",
+          "day": 20260827,
+          "miles": 100,
+          "gallons": 10,
+          "unitPrice": 1
+        },
+        {
+          "id": "1",
+          "day": 20260828,
+          "miles": 100,
+          "gallons": 10,
+          "unitPrice": 2
+        },
+        {
+          "id": "2",
+          "day": 20261128,
+          "miles": 100,
+          "gallons": 10,
+          "unitPrice": 3
+        },
+        {
+          "id": "3",
+          "day": 20261129,
+          "miles": 100,
+          "gallons": 10,
+          "unitPrice": 5
+        }
+      ],
+      "visits": [
+        {
+          "id": "shop",
+          "day": 20261002,
+          "title": "Oil change",
+          "shop": "Local Garage",
+          "mileage": 10000,
+          "invoice": 100,
+          "items": []
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "digits",
+      "split": "rolling",
+      "vehicle": "car",
+      "coverage": "core",
+      "question": "What did I spend for the last 3 months?",
+      "expect": {
+        "outcome": "answer",
+        "source": "costs",
+        "category": "all",
+        "startDay": 20260828,
+        "endDay": 20261128,
+        "containsAll": [
+          "150.00"
+        ]
+      }
+    },
+    {
+      "id": "words",
+      "split": "rolling",
+      "vehicle": "car",
+      "coverage": "core",
+      "question": "How much did I spend on gas in the last three months?",
+      "expect": {
+        "outcome": "answer",
+        "source": "costs",
+        "category": "fuel",
+        "startDay": 20260828,
+        "endDay": 20261128,
+        "containsAll": [
+          "50.00"
+        ]
+      }
+    },
+    {
+      "id": "past",
+      "split": "rolling",
+      "vehicle": "car",
+      "coverage": "core",
+      "question": "What did I spend on fuel over the past 3 months?",
+      "expect": {
+        "outcome": "answer",
+        "source": "costs",
+        "category": "fuel",
+        "startDay": 20260828,
+        "endDay": 20261128,
+        "containsAll": [
+          "50.00"
+        ]
+      }
+    },
+    {
+      "id": "unknown",
+      "split": "rolling",
+      "vehicle": "car",
+      "coverage": "core",
+      "question": "How much did I spend on gas in the last few months?",
+      "expect": {
+        "outcome": "clarify"
+      }
+    }
+  ]
+}

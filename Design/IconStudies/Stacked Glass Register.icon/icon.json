@@ -1,0 +1,67 @@
+{
+  "fill": {
+    "solid": "srgb:0.16,0.25,0.27,1"
+  },
+  "groups": [
+    {
+      "layers": [
+        {
+          "image-name": "3.svg",
+          "name": "Raised numerals"
+        }
+      ],
+      "name": "Opal glass numerals",
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.13
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.18
+      }
+    },
+    {
+      "layers": [
+        {
+          "image-name": "2.svg",
+          "name": "Counter drums"
+        }
+      ],
+      "name": "Smoked glass drums",
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.13
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.18
+      }
+    },
+    {
+      "name": "Clear trim and backdrop",
+      "layers": [
+        {
+          "name": "Clear projecting lip",
+          "image-name": "4.svg"
+        },
+        {
+          "image-name": "1.svg",
+          "name": "Recessed dash panel"
+        }
+      ],
+      "translucency": {
+        "enabled": true,
+        "value": 0.55
+      },
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.12
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": [
+      "iOS"
+    ]
+  }
+}

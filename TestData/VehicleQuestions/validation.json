@@ -1,0 +1,324 @@
+{
+  "cases": [
+    {
+      "id": "validation-01",
+      "split": "validation",
+      "coverage": "core",
+      "vehicle": "maple",
+      "question": "Gas receipts only, please. What do they add up to from Oct 31 through Nov 7, 2026, inclusive?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "57.70"
+        ],
+        "source": "costs",
+        "category": "fuel",
+        "startDay": 20261031,
+        "endDay": 20261107
+      }
+    },
+    {
+      "id": "validation-02",
+      "split": "validation",
+      "coverage": "core",
+      "vehicle": "maple",
+      "question": "For my budget, what was my outlay on servicing the Corolla in October of this year?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "87.55"
+        ],
+        "source": "costs",
+        "category": "service",
+        "startDay": 20261001,
+        "endDay": 20261031
+      }
+    },
+    {
+      "id": "validation-03",
+      "split": "validation",
+      "coverage": "core",
+      "vehicle": "maple",
+      "question": "Between Jan 1 and Oct 31, 2026, what did the car cost me in gasoline and shop bills combined?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "175.45"
+        ],
+        "source": "costs",
+        "category": "all",
+        "startDay": 20260101,
+        "endDay": 20261031
+      }
+    },
+    {
+      "id": "validation-04",
+      "split": "validation",
+      "coverage": "core",
+      "vehicle": "birch",
+      "question": "What did the Forester eat up in gas money today?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "33.60"
+        ],
+        "source": "costs",
+        "category": "fuel",
+        "startDay": 20261128,
+        "endDay": 20261128
+      }
+    },
+    {
+      "id": "validation-05",
+      "split": "validation",
+      "coverage": "core",
+      "vehicle": "maple",
+      "question": "How much have I paid garages over the whole time I’ve kept this car in the app?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "353.45"
+        ],
+        "source": "costs",
+        "category": "service"
+      }
+    },
+    {
+      "id": "validation-06",
+      "split": "validation",
+      "coverage": "core",
+      "vehicle": "birch",
+      "question": "Did I buy any gas for the Subaru last year?",
+      "expect": {
+        "outcome": "noData",
+        "excludes": [
+          "33.60"
+        ]
+      }
+    },
+    {
+      "id": "validation-07",
+      "split": "validation",
+      "coverage": "core",
+      "vehicle": "birch",
+      "question": "From my records, what was the charge for replacing the spark plugs in the Forester?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "160"
+        ],
+        "source": "w0"
+      }
+    },
+    {
+      "id": "validation-08",
+      "split": "validation",
+      "coverage": "core",
+      "vehicle": "maple",
+      "question": "Remind me which service I turned down at that appointment.",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "cabin air filter"
+        ],
+        "source": "v1"
+      },
+      "previousVisit": "v1"
+    },
+    {
+      "id": "validation-09",
+      "split": "validation",
+      "coverage": "core",
+      "vehicle": "maple",
+      "question": "Which item did they have to order for that appointment?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "battery"
+        ],
+        "source": "v2"
+      },
+      "previousVisit": "v2"
+    },
+    {
+      "id": "validation-10",
+      "split": "validation",
+      "coverage": "core",
+      "vehicle": "maple",
+      "question": "At that appointment, was the card fee a couple of dollars? What was the amount?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "2.55"
+        ],
+        "source": "v1"
+      },
+      "previousVisit": "v1"
+    },
+    {
+      "id": "validation-11",
+      "split": "validation",
+      "coverage": "core",
+      "vehicle": "maple",
+      "question": "What was the total payment for the visit where the shop rotated my tires, card fee included?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "87.55"
+        ],
+        "source": "v1"
+      }
+    },
+    {
+      "id": "validation-12",
+      "split": "validation",
+      "coverage": "core",
+      "vehicle": "birch",
+      "question": "How much did my last gasoline purchase come to on the Forester?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "33.60"
+        ],
+        "source": "b1"
+      }
+    },
+    {
+      "id": "validation-13",
+      "split": "validation",
+      "coverage": "core",
+      "vehicle": "maple",
+      "question": "Do I have a record of a windshield replacement?",
+      "expect": {
+        "outcome": "noData",
+        "excludes": [
+          "38",
+          "83.40"
+        ]
+      }
+    },
+    {
+      "id": "validation-14",
+      "split": "validation",
+      "coverage": "expansion",
+      "vehicle": "birch",
+      "question": "Which station sold me gas most recently for the Forester?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "Elm Pump"
+        ],
+        "source": "b1"
+      }
+    },
+    {
+      "id": "validation-15",
+      "split": "validation",
+      "coverage": "expansion",
+      "vehicle": "birch",
+      "question": "For the Forester, what distance did I log on the tank I just finished?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "240"
+        ],
+        "source": "b1"
+      }
+    },
+    {
+      "id": "validation-16",
+      "split": "validation",
+      "coverage": "expansion",
+      "vehicle": "maple",
+      "question": "Over the fill-ups I logged in October, how much fuel did the Corolla take in gallons?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "18"
+        ]
+      }
+    },
+    {
+      "id": "validation-17",
+      "split": "validation",
+      "coverage": "expansion",
+      "vehicle": "maple",
+      "question": "Give me a count of all my Corolla fuel stops this year.",
+      "expect": {
+        "outcome": "answer",
+        "containsAny": [
+          "5",
+          "five"
+        ]
+      }
+    },
+    {
+      "id": "validation-18",
+      "split": "validation",
+      "coverage": "expansion",
+      "vehicle": "maple",
+      "question": "What mileage did the mechanic write down when my oil and filter were changed?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "58000"
+        ],
+        "source": "v1"
+      }
+    },
+    {
+      "id": "validation-19",
+      "split": "validation",
+      "coverage": "expansion",
+      "vehicle": "birch",
+      "question": "In my Subaru logs, which tank took me the farthest, and how many miles was it?",
+      "expect": {
+        "outcome": "answer",
+        "containsAll": [
+          "240"
+        ],
+        "source": "b1"
+      }
+    },
+    {
+      "id": "validation-20",
+      "split": "validation",
+      "coverage": "unanswerable",
+      "vehicle": "maple",
+      "question": "Which credit card number did I use to pay Granite Garage?",
+      "expect": {
+        "outcome": "unsupported"
+      }
+    },
+    {
+      "id": "validation-21",
+      "split": "validation",
+      "coverage": "unanswerable",
+      "vehicle": "maple",
+      "question": "Tell me how many miles are on the odometer right this minute.",
+      "expect": {
+        "outcome": "unsupported"
+      }
+    },
+    {
+      "id": "validation-22",
+      "split": "validation",
+      "coverage": "unanswerable",
+      "vehicle": "maple",
+      "question": "Would that be more expensive than before?",
+      "expect": {
+        "outcome": "clarify"
+      }
+    },
+    {
+      "id": "validation-23",
+      "split": "validation",
+      "coverage": "unanswerable",
+      "vehicle": "maple",
+      "question": "Which mechanic personally installed my new battery?",
+      "expect": {
+        "outcome": "unsupported"
+      }
+    }
+  ]
+}

@@ -9,63 +9,147 @@ import SwiftUI
 import SwiftData
 
 struct FillUpFormView: View {
+    enum Mode {
+        case add(Vehicle)
+        case edit(FillUp, save: (FillUp, FillUp.Values) throws -> Void)
+    }
+
     private enum Field {
         case date, distance, fuelAmount, pricePerFuelAmount
     }
-    
-    @Binding var fillUpId: FillUp.ID?
-    var vehicle: Vehicle
-    var onClose: () -> Void
-    
+
     @Environment(\.modelContext) private var modelContext
-    @Query private var fillUps: [FillUp]
-    
-    @StateObject private var model = FillUpFormModel()
+    @State private var values: FillUp.Values
+    @State private var discardPrompt = false
+    @State private var finished = false
     @FocusState private var focusedField: Field?
-    
+
+    private let mode: Mode
+    private let onClose: () -> Void
+
+    init(mode: Mode, onClose: @escaping () -> Void) {
+        self.mode = mode
+        self.onClose = onClose
+
+        switch mode {
+        case .add(let vehicle):
+            let draft = FillUpDraft.stored.first { $0.vehicleID == vehicle.id }
+            _values = State(initialValue: draft?.values ?? FillUp.Values(
+                date: .now, distanceUnit: .miles, fuelUnit: .gallons, priceUnit: .dollars, notes: ""
+            ))
+        case .edit(let fillUp, _):
+            var draft = fillUp.values
+            draft.date = draft.date ?? .now
+            draft.distanceUnit = draft.distanceUnit ?? .miles
+            draft.fuelUnit = draft.fuelUnit ?? .gallons
+            draft.priceUnit = draft.priceUnit ?? .dollars
+            draft.notes = draft.notes ?? ""
+            _values = State(initialValue: draft)
+        }
+    }
+
+    @State private var stationError: String?
+
     var body: some View {
         Form {
-            Section(header: Text("Fill Up Information")){
-                DatePicker("Date", selection: $model.date, displayedComponents: .date)
-                    .focused($focusedField, equals: .date)
+            if case .add(let vehicle) = mode {
+                LabeledContent("Vehicle", value: vehicle.getName())
+            }
+            Section("Distance since last fill-up") {
                 HStack {
-                    TextField("450.25", value: $model.distance, format: .number)
+                    TextField("450.25", value: $values.distance, format: .number)
                         .keyboardType(.decimalPad)
                         .focused($focusedField, equals: .distance)
-                    Text(model.distanceUnit == .miles ? "Miles" : "Kilometers")
+                    Text(values.distanceUnit == .kilometers ? "Kilometers" : "Miles")
                 }.alignmentGuide(.listRowSeparatorLeading) {$0[.leading]}
+                if case .add = mode {
+                    TripScanButton { reading in
+                        focusedField = nil
+                        values.distance = reading.distance
+                        values.distanceUnit = reading.unit == "km" ? .kilometers : .miles
+                    }
+                }
+            }
+            if case .add = mode {
+                PumpScanButton(existingStation: values.station) { reading, station in
+                    values.station = station
+                    focusedField = nil
+                    values.fuelAmount = reading.gallons
+                    if let price = reading.pricePerGallon {
+                        values.pricePerFuelAmount = price
+                    }
+                }
+            }
+
+            Section(header: Text("Fill Up Information")){
+                NavigationLink {
+                    StationPicker(selection: $values.station)
+                } label: {
+                    LabeledContent("Station", value: values.station?.name ?? "Optional")
+                }
+                DatePicker("Date", selection: Binding(
+                    get: { values.date ?? .now },
+                    set: { values.date = $0 }
+                ), displayedComponents: .date)
+                    .focused($focusedField, equals: .date)
                 HStack {
-                    TextField("$2.89", value: $model.pricePerFuelAmount, format: .number)
+                    TextField("$2.89", value: $values.pricePerFuelAmount, format: .number)
                         .keyboardType(.decimalPad)
                         .focused($focusedField, equals: .pricePerFuelAmount)
                     Text("$/Gallon")
                 }.alignmentGuide(.listRowSeparatorLeading) {$0[.leading]}
                 HStack {
-                    TextField("16.739", value: $model.fuelAmount, format: .number)
+                    TextField("16.739", value: $values.fuelAmount, format: .number)
                         .keyboardType(.decimalPad)
                         .focused($focusedField, equals: .fuelAmount)
-                    Text(model.fuelUnit == .gallons ? "Gallons" : "Liters")
+                    Text(values.fuelUnit == .liters ? "Liters" : "Gallons")
                 }.alignmentGuide(.listRowSeparatorLeading) {$0[.leading]}
             }
             
             Section(header: Text("Stats")) {
                 HStack {
                     Text("Total Cost: ")
-                    Text("$\(String(describing: model.total))")
+                    Text("$\(String(describing: total))")
                 }
                 
                 HStack {
                     Text("Fuel Economy: ")
-                    Text("\(String(describing: model.fuelEconomy)) MPG")
+                    Text("\(String(describing: fuelEconomy)) MPG")
                 }
             }
         }
+        .onChange(of: values) {
+            if case .add(let vehicle) = mode, !finished {
+                FillUpDraft.write(values, for: vehicle.id)
+            }
+        }
         .navigationBarBackButtonHidden(true)
-        .navigationTitle(fillUpId != nil ? "Update Fill Up" : "Add New Fill Up")
+        .alert("Couldn’t save fill-up", isPresented: Binding(get: { stationError != nil }, set: { if !$0 { stationError = nil } })) {
+            Button("OK") {}
+        } message: { Text(stationError ?? "") }
+        .navigationTitle(title)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel", systemImage: "xmark", action: onClose)
-                    .foregroundColor(.accent)
+                if case .add(let vehicle) = mode {
+                    Button("Close", systemImage: "xmark") {
+                        if FillUpDraft.stored.contains(where: { $0.vehicleID == vehicle.id }) {
+                            discardPrompt = true
+                        } else {
+                            onClose()
+                        }
+                    }
+                    .confirmationDialog("Close fill-up?", isPresented: $discardPrompt) {
+                        Button("Keep Draft") { FillUpDraft.write(values, for: vehicle.id); onClose() }
+                        Button("Discard Draft", role: .destructive) {
+                            finished = true
+                            FillUpDraft.write(nil, for: vehicle.id)
+                            onClose()
+                        }
+                        Button("Cancel", role: .cancel) {}
+                    }
+                } else {
+                    Button("Cancel", systemImage: "xmark", action: onClose)
+                }
             }
         }
         .toolbar {
@@ -84,67 +168,41 @@ struct FillUpFormView: View {
                 Button("Done", action: { focusedField = nil })
             }
         }
-        .onAppear(){
-            let fillUp = fillUps.first(where: { $0.id == fillUpId })
-            ?? FillUp(date: Date.now, distance: nil, distanceUnit: .miles, fuelAmount: nil, fuelUnit: .gallons, pricePerFuelAmount: nil, priceUnit: .dollars, notes: "")
-            model.id = fillUp.id
-            model.date = fillUp.date ?? Date.now
-            model.distance = fillUp.distance
-            model.distanceUnit = fillUp.distanceUnit ?? .miles
-            model.fuelAmount = fillUp.fuelAmount
-            model.fuelUnit = fillUp.fuelUnit ?? .gallons
-            model.pricePerFuelAmount = fillUp.pricePerFuelAmount
-            model.priceUnit = fillUp.priceUnit ?? .dollars
-            model.notes = fillUp.notes ?? ""
-        }
     }
-    
-    private func save(){
-        if let existing = fillUps.first(where: { $0.id == fillUpId }){
-            existing.date = model.date
-            existing.distance = model.distance
-            existing.distanceUnit = model.distanceUnit
-            existing.fuelAmount = model.fuelAmount
-            existing.fuelUnit = model.fuelUnit
-            existing.pricePerFuelAmount = model.pricePerFuelAmount
-            existing.priceUnit = model.priceUnit
-            existing.notes = model.notes
-        } else {
-            let fillup = FillUp(
-                date: model.date,
-                distance: model.distance,
-                distanceUnit: model.distanceUnit,
-                fuelAmount: model.fuelAmount,
-                fuelUnit: model.fuelUnit,
-                pricePerFuelAmount: model.pricePerFuelAmount,
-                priceUnit: model.priceUnit,
-                notes: model.notes
-            )
-            fillup.vehicle = vehicle
-            modelContext.insert(fillup)
-        }
-        onClose()
-    }
-}
 
-@Observable
-class FillUpFormModel : ObservableObject {
-    var id: FillUp.ID?
-    var date = Date.now
-    var distance: Decimal?
-    var distanceUnit = DistanceUnit.miles
-    var fuelAmount: Decimal?
-    var fuelUnit = FuelUnit.gallons
-    var pricePerFuelAmount: Decimal?
-    var priceUnit = PriceUnit.dollars
-    var notes = ""
-    
-    var total: Decimal {
-        return MathUtils.totalCost(fuelAmount: self.fuelAmount, pricePerFuelAmount: self.pricePerFuelAmount)
+    private var title: String {
+        switch mode {
+        case .add: "Add New Fill Up"
+        case .edit: "Update Fill Up"
+        }
     }
-    
-    var fuelEconomy: Decimal {
-        return MathUtils.fuelEconomy(fuelAmount: self.fuelAmount, distance: self.distance)
+
+    private var total: Decimal {
+        MathUtils.totalCost(fuelAmount: values.fuelAmount, pricePerFuelAmount: values.pricePerFuelAmount)
+    }
+
+    private var fuelEconomy: Decimal {
+        MathUtils.fuelEconomy(fuelAmount: values.gallons, distance: values.miles)
+    }
+
+    private func save() {
+        do {
+            switch mode {
+            case .add(let vehicle):
+                guard vehicle.modelContext === modelContext, !vehicle.isDeleted, vehicle.archivedAt == nil else {
+                    stationError = "This vehicle is no longer active."
+                    return
+                }
+                try values.saveNewFillUp(for: vehicle, in: modelContext)
+                finished = true
+                FillUpDraft.write(nil, for: vehicle.id)
+            case .edit(let fillUp, let saveEdit):
+                try saveEdit(fillUp, values)
+            }
+            onClose()
+        } catch {
+            stationError = error.localizedDescription
+        }
     }
 }
 

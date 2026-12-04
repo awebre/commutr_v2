@@ -42,8 +42,7 @@ struct VehicleFormView: View {
             }
         }
         .onAppear(){
-            let vehicle = vehicles.first(where: { $0.id == vehicleId }) ?? Vehicle(make: "", model: "", year: "", isPrimary: false)
-            model.id = vehicle.id
+            guard let vehicle = vehicles.first(where: { $0.id == vehicleId }) else { return }
             model.make = vehicle.make ?? ""
             model.model = vehicle.model ?? ""
             model.year = vehicle.year ?? ""
@@ -53,28 +52,31 @@ struct VehicleFormView: View {
     
     private func save(){
         
-        if let vehicle = vehicles.first(where: { $0.id == model.id }){
-            vehicle.make = model.make
-            vehicle.model = model.model
-            vehicle.year = model.year
-            vehicle.isPrimary = model.isPrimary
+        let vehicle: Vehicle
+        if let vehicleId {
+            guard let existing = vehicles.first(where: { $0.id == vehicleId && $0.archivedAt == nil }) else {
+                onClose()
+                return
+            }
+            vehicle = existing
         } else {
-            modelContext.insert(Vehicle(make: model.make, model: model.model, year: model.year, isPrimary: model.isPrimary))
+            vehicle = Vehicle(make: nil, model: nil, year: nil, isPrimary: false)
+            modelContext.insert(vehicle)
         }
-
-        
-        if(model.isPrimary){
-            vehicles.filter({ $0.id != model.id && ($0.isPrimary ?? false) }).forEach({
-                $0.isPrimary = false
-            })
+        vehicle.make = model.make
+        vehicle.model = model.model
+        vehicle.year = model.year
+        vehicle.isPrimary = model.isPrimary
+        if model.isPrimary {
+            for other in vehicles where other !== vehicle && other.isPrimary == true {
+                other.isPrimary = false
+            }
         }
-        
         onClose()
     }
 }
 
 class VehicleFormModel : ObservableObject {
-    var id: Vehicle.ID?
     var make = ""
     var model = ""
     var year = ""

@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		1A52230F8A6448FFB6C015C2 /* StationMigration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A52230F8A6448FFB6C015C3 /* StationMigration.swift */; };
 		4F33144B2B0DA861003934B3 /* MathUtils.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F33144A2B0DA861003934B3 /* MathUtils.swift */; };
 		4F35F3532B0DB9F900D0AD49 /* AverageFuelEconomyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F35F3522B0DB9F900D0AD49 /* AverageFuelEconomyView.swift */; };
 		4F35F3562B0DCE2000D0AD49 /* GuageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F35F3552B0DCE2000D0AD49 /* GuageView.swift */; };
@@ -21,7 +22,10 @@
 		4FEF4CE02B0C4394007900D2 /* FillUpsListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FEF4CDF2B0C4394007900D2 /* FillUpsListView.swift */; };
 		4FEF4CE22B0D7EB2007900D2 /* VehicleFillUpsCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FEF4CE12B0D7EB2007900D2 /* VehicleFillUpsCardView.swift */; };
 		4FF47EDE2B0434D1001829EE /* commutr_v2App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FF47EDD2B0434D1001829EE /* commutr_v2App.swift */; };
+		FBB8731E2B0434D1001829EE /* WidgetDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBB8731D2B0434D1001829EE /* WidgetDraft.swift */; };
 		4FF47EE02B0434D1001829EE /* VehicleListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FF47EDF2B0434D1001829EE /* VehicleListView.swift */; };
+		ABF0774D9C14461499531290 /* Elm.icon in Resources */ = {isa = PBXBuildFile; fileRef = ABF0774D9C14461499531291 /* Elm.icon */; };
+		C882608AC1F54147B89CF611 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 2EF63DF50CE74B9389A6F0B9 /* PrivacyInfo.xcprivacy */; };
 		4FF47EE42B0434D2001829EE /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4FF47EE32B0434D2001829EE /* Assets.xcassets */; };
 		4FF47EE72B0434D2001829EE /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4FF47EE62B0434D2001829EE /* Preview Assets.xcassets */; };
 		4FF47EF32B0434D2001829EE /* commutr_v2Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FF47EF22B0434D2001829EE /* commutr_v2Tests.swift */; };
@@ -29,6 +33,34 @@
 		4FF47EFF2B0434D2001829EE /* commutr_v2UITestsLaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FF47EFE2B0434D2001829EE /* commutr_v2UITestsLaunchTests.swift */; };
 		4FF47F0C2B04357D001829EE /* Vehicle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FF47F0B2B04357D001829EE /* Vehicle.swift */; };
 		4FF47F102B0476B1001829EE /* VehicleFormView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FF47F0F2B0476B1001829EE /* VehicleFormView.swift */; };
+		7A42336C8A6448FFB6C015C2 /* StationPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A42336C8A6448FFB6C015C3 /* StationPicker.swift */; };
+		8B42336C8A6448FFB6C015C2 /* StationMatch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B42336C8A6448FFB6C015C3 /* StationMatch.swift */; };
+		9237306C8A6448FFB6C015C0 /* PumpDisplayReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9237306C8A6448FFB6C015C1 /* PumpDisplayReader.swift */; };
+		9237306C8A6448FFB6C015C2 /* PumpScanButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9237306C8A6448FFB6C015C3 /* PumpScanButton.swift */; };
+		D3405A818A6448FFB6C015C2 /* TripScanButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3405A818A6448FFB6C015C3 /* TripScanButton.swift */; };
+		D34ACBF18A6448FFB6C015C2 /* LiveScanCamera.swift in Sources */ = {isa = PBXBuildFile; fileRef = D34ACBF18A6448FFB6C015C3 /* LiveScanCamera.swift */; };
+		D3416A828A6448FFB6C015C2 /* FailedScans.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3416A828A6448FFB6C015C3 /* FailedScans.swift */; };
+		D3405A828A6448FFB6C015C2 /* TripDisplayReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3405A828A6448FFB6C015C3 /* TripDisplayReader.swift */; };
+		CCE48DCA784694A3AD12ACFA /* LogFillUpWidget.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = DCB9B05C05030FE0B5466876 /* LogFillUpWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		E032AFC2B062A10BD0C42E12 /* LogFillUpWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C45660EF42929130A37A802 /* LogFillUpWidget.swift */; };
+		FBB8731F2B0434D1001829EE /* WidgetDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBB8731D2B0434D1001829EE /* WidgetDraft.swift */; };
+		F1A402762C00000100000002 /* VehicleChartsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A402762C00000100000001 /* VehicleChartsView.swift */; };
+		F1A402762C00002400000002 /* SeasonalComparisonView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A402762C00002400000001 /* SeasonalComparisonView.swift */; };
+		F1A402762C00FA3200000002 /* ChartMarkerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A402762C00FA3200000001 /* ChartMarkerView.swift */; };
+		F1A402762C00FA3200000012 /* MarkerIconPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A402762C00FA3200000011 /* MarkerIconPicker.swift */; };
+		F1A402762C00FA3200000022 /* ServiceVisit.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A402762C00FA3200000021 /* ServiceVisit.swift */; };
+		F1A402762C00FA3200000032 /* ServiceHistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A402762C00FA3200000031 /* ServiceHistoryView.swift */; };
+		F1A402762C00FC2400000032 /* OwnershipCostView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A402762C00FC2400000031 /* OwnershipCostView.swift */; };
+		F1A402762C10AA3100000032 /* VehicleQuestions.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A402762C10AA3100000031 /* VehicleQuestions.swift */; };
+		F1A402762C10AA3200000032 /* AskVehicleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A402762C10AA3200000031 /* AskVehicleView.swift */; };
+		F1A402762C10AA3300000032 /* VehicleQuestionIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A402762C10AA3300000031 /* VehicleQuestionIntents.swift */; };
+		F1A402762C10AA3400000032 /* FillUpSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A402762C10AA3400000031 /* FillUpSearch.swift */; };
+		F1A402762C00FB1300000032 /* ServiceShopPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A402762C00FB1300000031 /* ServiceShopPicker.swift */; };
+		F1A402762C00FB1100000032 /* ServiceSheetReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A402762C00FB1100000031 /* ServiceSheetReader.swift */; };
+		F1A402762C00FB1200000032 /* ServiceSheetImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A402762C00FB1200000031 /* ServiceSheetImport.swift */; };
+		F1A402762C00002500000002 /* VehicleBackup.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A402762C00002500000001 /* VehicleBackup.swift */; };
+		F1A402762C00002600000002 /* VehicleBackupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A402762C00002600000001 /* VehicleBackupView.swift */; };
+		F5EE2E0706067A0B29FF490A /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BFFFD3FFF340DC1BACB96049 /* Foundation.framework */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -46,9 +78,33 @@
 			remoteGlobalIDString = 4FF47ED92B0434D1001829EE;
 			remoteInfo = commutr_v2;
 		};
+		8D27E7452F032BB6B0D5F2A3 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 4FF47ED22B0434D1001829EE /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 0C76EDA53743986502969170;
+			remoteInfo = LogFillUpWidget;
+		};
 /* End PBXContainerItemProxy section */
 
+/* Begin PBXCopyFilesBuildPhase section */
+		D7178D10E24EB3695FD4BAB4 /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				CCE48DCA784694A3AD12ACFA /* LogFillUpWidget.appex in Embed App Extensions */,
+			);
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
+		0833C3706E5EFE7AEB19A39D /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		1A52230F8A6448FFB6C015C3 /* StationMigration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StationMigration.swift; sourceTree = "<group>"; };
+		1C45660EF42929130A37A802 /* LogFillUpWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LogFillUpWidget.swift; sourceTree = "<group>"; };
 		4F33144A2B0DA861003934B3 /* MathUtils.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MathUtils.swift; sourceTree = "<group>"; };
 		4F35F3522B0DB9F900D0AD49 /* AverageFuelEconomyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AverageFuelEconomyView.swift; sourceTree = "<group>"; };
 		4F35F3552B0DCE2000D0AD49 /* GuageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuageView.swift; sourceTree = "<group>"; };
@@ -64,7 +120,10 @@
 		4FEF4CE12B0D7EB2007900D2 /* VehicleFillUpsCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleFillUpsCardView.swift; sourceTree = "<group>"; };
 		4FF47EDA2B0434D1001829EE /* Daily Commutr.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Daily Commutr.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		4FF47EDD2B0434D1001829EE /* commutr_v2App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = commutr_v2App.swift; sourceTree = "<group>"; };
+		FBB8731D2B0434D1001829EE /* WidgetDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetDraft.swift; sourceTree = "<group>"; };
 		4FF47EDF2B0434D1001829EE /* VehicleListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleListView.swift; sourceTree = "<group>"; };
+		ABF0774D9C14461499531291 /* Elm.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = Elm.icon; sourceTree = "<group>"; };
+		2EF63DF50CE74B9389A6F0B9 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		4FF47EE32B0434D2001829EE /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		4FF47EE62B0434D2001829EE /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
 		4FF47EE82B0434D2001829EE /* commutr_v2.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = commutr_v2.entitlements; sourceTree = "<group>"; };
@@ -76,9 +135,43 @@
 		4FF47EFE2B0434D2001829EE /* commutr_v2UITestsLaunchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = commutr_v2UITestsLaunchTests.swift; sourceTree = "<group>"; };
 		4FF47F0B2B04357D001829EE /* Vehicle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Vehicle.swift; sourceTree = "<group>"; };
 		4FF47F0F2B0476B1001829EE /* VehicleFormView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleFormView.swift; sourceTree = "<group>"; };
+		7A42336C8A6448FFB6C015C3 /* StationPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StationPicker.swift; sourceTree = "<group>"; };
+		8B42336C8A6448FFB6C015C3 /* StationMatch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StationMatch.swift; sourceTree = "<group>"; };
+		9237306C8A6448FFB6C015C1 /* PumpDisplayReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PumpDisplayReader.swift; sourceTree = "<group>"; };
+		9237306C8A6448FFB6C015C3 /* PumpScanButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PumpScanButton.swift; sourceTree = "<group>"; };
+		D3405A818A6448FFB6C015C3 /* TripScanButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripScanButton.swift; sourceTree = "<group>"; };
+		D34ACBF18A6448FFB6C015C3 /* LiveScanCamera.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveScanCamera.swift; sourceTree = "<group>"; };
+		D3416A828A6448FFB6C015C3 /* FailedScans.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FailedScans.swift; sourceTree = "<group>"; };
+		D3405A828A6448FFB6C015C3 /* TripDisplayReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripDisplayReader.swift; sourceTree = "<group>"; };
+		BFFFD3FFF340DC1BACB96049 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
+		DCB9B05C05030FE0B5466876 /* LogFillUpWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = LogFillUpWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		F1A402762C00000100000001 /* VehicleChartsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleChartsView.swift; sourceTree = "<group>"; };
+		F1A402762C00002400000001 /* SeasonalComparisonView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeasonalComparisonView.swift; sourceTree = "<group>"; };
+		F1A402762C00FA3200000001 /* ChartMarkerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChartMarkerView.swift; sourceTree = "<group>"; };
+		F1A402762C00FA3200000011 /* MarkerIconPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkerIconPicker.swift; sourceTree = "<group>"; };
+		F1A402762C00FA3200000021 /* ServiceVisit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServiceVisit.swift; sourceTree = "<group>"; };
+		F1A402762C00FA3200000031 /* ServiceHistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServiceHistoryView.swift; sourceTree = "<group>"; };
+		F1A402762C00FC2400000031 /* OwnershipCostView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OwnershipCostView.swift; sourceTree = "<group>"; };
+		F1A402762C10AA3100000031 /* VehicleQuestions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleQuestions.swift; sourceTree = "<group>"; };
+		F1A402762C10AA3200000031 /* AskVehicleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AskVehicleView.swift; sourceTree = "<group>"; };
+		F1A402762C10AA3300000031 /* VehicleQuestionIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleQuestionIntents.swift; sourceTree = "<group>"; };
+		F1A402762C10AA3400000031 /* FillUpSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FillUpSearch.swift; sourceTree = "<group>"; };
+		F1A402762C00FB1300000031 /* ServiceShopPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServiceShopPicker.swift; sourceTree = "<group>"; };
+		F1A402762C00FB1100000031 /* ServiceSheetReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServiceSheetReader.swift; sourceTree = "<group>"; };
+		F1A402762C00FB1200000031 /* ServiceSheetImport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServiceSheetImport.swift; sourceTree = "<group>"; };
+		F1A402762C00002500000001 /* VehicleBackup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleBackup.swift; sourceTree = "<group>"; };
+		F1A402762C00002600000001 /* VehicleBackupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleBackupView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		303558D097D5BAA29AF754AB /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F5EE2E0706067A0B29FF490A /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		4FF47ED72B0434D1001829EE /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -103,6 +196,14 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		4A744A379B360D2CC133F718 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				C6520D7F6BAAE78091152A40 /* iOS */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
 		4F35F3542B0DCE0C00D0AD49 /* Components */ = {
 			isa = PBXGroup;
 			children = (
@@ -116,6 +217,15 @@
 			children = (
 				4F7294932B09807A00114DC1 /* FillUp.swift */,
 				4FEC8C7D2B0A7BB4002DAFEB /* FillUpFormView.swift */,
+				9237306C8A6448FFB6C015C1 /* PumpDisplayReader.swift */,
+				9237306C8A6448FFB6C015C3 /* PumpScanButton.swift */,
+				D3405A818A6448FFB6C015C3 /* TripScanButton.swift */,
+				D34ACBF18A6448FFB6C015C3 /* LiveScanCamera.swift */,
+				D3416A828A6448FFB6C015C3 /* FailedScans.swift */,
+				D3405A828A6448FFB6C015C3 /* TripDisplayReader.swift */,
+				7A42336C8A6448FFB6C015C3 /* StationPicker.swift */,
+				8B42336C8A6448FFB6C015C3 /* StationMatch.swift */,
+				1A52230F8A6448FFB6C015C3 /* StationMigration.swift */,
 				4FEF4CDF2B0C4394007900D2 /* FillUpsListView.swift */,
 				4FEF4CE12B0D7EB2007900D2 /* VehicleFillUpsCardView.swift */,
 				4F81CBB82B0D82FB0059E95F /* AddFillUpButton.swift */,
@@ -143,6 +253,8 @@
 				4FF47EF12B0434D2001829EE /* commutr_v2Tests */,
 				4FF47EFB2B0434D2001829EE /* commutr_v2UITests */,
 				4FF47EDB2B0434D1001829EE /* Products */,
+				4A744A379B360D2CC133F718 /* Frameworks */,
+				F4CA8120F37473DB066CAC45 /* LogFillUpWidget */,
 			);
 			sourceTree = "<group>";
 		};
@@ -152,6 +264,7 @@
 				4FF47EDA2B0434D1001829EE /* Daily Commutr.app */,
 				4FF47EEE2B0434D2001829EE /* commutr_v2Tests.xctest */,
 				4FF47EF82B0434D2001829EE /* commutr_v2UITests.xctest */,
+				DCB9B05C05030FE0B5466876 /* LogFillUpWidget.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -162,6 +275,9 @@
 				4F7294952B09845100114DC1 /* Shared */,
 				4FF47F0D2B04374F001829EE /* Features */,
 				4FF47EDD2B0434D1001829EE /* commutr_v2App.swift */,
+				FBB8731D2B0434D1001829EE /* WidgetDraft.swift */,
+				ABF0774D9C14461499531291 /* Elm.icon */,
+				2EF63DF50CE74B9389A6F0B9 /* PrivacyInfo.xcprivacy */,
 				4FF47EE32B0434D2001829EE /* Assets.xcassets */,
 				4FF47EE82B0434D2001829EE /* commutr_v2.entitlements */,
 				4FF47EE92B0434D2001829EE /* Info.plist */,
@@ -212,13 +328,64 @@
 				4FF47F0F2B0476B1001829EE /* VehicleFormView.swift */,
 				4F72948E2B09228300114DC1 /* VehicleListItem.swift */,
 				4F7294902B096BE900114DC1 /* VehicleDetailView.swift */,
+				F1A402762C00000100000001 /* VehicleChartsView.swift */,
+				F1A402762C00002400000001 /* SeasonalComparisonView.swift */,
+				F1A402762C00FA3200000001 /* ChartMarkerView.swift */,
+				F1A402762C00FA3200000011 /* MarkerIconPicker.swift */,
+				F1A402762C00FA3200000021 /* ServiceVisit.swift */,
+				F1A402762C00FA3200000031 /* ServiceHistoryView.swift */,
+				F1A402762C00FC2400000031 /* OwnershipCostView.swift */,
+				F1A402762C10AA3100000031 /* VehicleQuestions.swift */,
+				F1A402762C10AA3200000031 /* AskVehicleView.swift */,
+				F1A402762C10AA3300000031 /* VehicleQuestionIntents.swift */,
+				F1A402762C10AA3400000031 /* FillUpSearch.swift */,
+				F1A402762C00FB1300000031 /* ServiceShopPicker.swift */,
+				F1A402762C00FB1100000031 /* ServiceSheetReader.swift */,
+				F1A402762C00FB1200000031 /* ServiceSheetImport.swift */,
+				F1A402762C00002500000001 /* VehicleBackup.swift */,
+				F1A402762C00002600000001 /* VehicleBackupView.swift */,
 			);
 			path = Vehicles;
+			sourceTree = "<group>";
+		};
+		C6520D7F6BAAE78091152A40 /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				BFFFD3FFF340DC1BACB96049 /* Foundation.framework */,
+			);
+			name = iOS;
+			sourceTree = "<group>";
+		};
+		F4CA8120F37473DB066CAC45 /* LogFillUpWidget */ = {
+			isa = PBXGroup;
+			children = (
+				1C45660EF42929130A37A802 /* LogFillUpWidget.swift */,
+				0833C3706E5EFE7AEB19A39D /* Info.plist */,
+			);
+			name = LogFillUpWidget;
+			path = LogFillUpWidget;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		0C76EDA53743986502969170 /* LogFillUpWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 1F654EF796BF061E0C2736F0 /* Build configuration list for PBXNativeTarget "LogFillUpWidget" */;
+			buildPhases = (
+				B1D387529B7000B73048BE54 /* Sources */,
+				303558D097D5BAA29AF754AB /* Frameworks */,
+				8835EAAC40A0D79569517EC9 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = LogFillUpWidget;
+			productName = LogFillUpWidget;
+			productReference = DCB9B05C05030FE0B5466876 /* LogFillUpWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 		4FF47ED92B0434D1001829EE /* commutr_v2 */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 4FF47F022B0434D2001829EE /* Build configuration list for PBXNativeTarget "commutr_v2" */;
@@ -226,10 +393,12 @@
 				4FF47ED62B0434D1001829EE /* Sources */,
 				4FF47ED72B0434D1001829EE /* Frameworks */,
 				4FF47ED82B0434D1001829EE /* Resources */,
+				D7178D10E24EB3695FD4BAB4 /* Embed App Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				1A795AFEEE99E78A10763DBF /* PBXTargetDependency */,
 			);
 			name = commutr_v2;
 			productName = commutr_v2;
@@ -280,7 +449,7 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
 				LastSwiftUpdateCheck = 1500;
-				LastUpgradeCheck = 1500;
+				LastUpgradeCheck = 2720;
 				TargetAttributes = {
 					4FF47ED92B0434D1001829EE = {
 						CreatedOnToolsVersion = 15.0.1;
@@ -311,6 +480,7 @@
 				4FF47ED92B0434D1001829EE /* commutr_v2 */,
 				4FF47EED2B0434D2001829EE /* commutr_v2Tests */,
 				4FF47EF72B0434D2001829EE /* commutr_v2UITests */,
+				0C76EDA53743986502969170 /* LogFillUpWidget */,
 			);
 		};
 /* End PBXProject section */
@@ -321,6 +491,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				4FF47EE72B0434D2001829EE /* Preview Assets.xcassets in Resources */,
+				ABF0774D9C14461499531290 /* Elm.icon in Resources */,
+				C882608AC1F54147B89CF611 /* PrivacyInfo.xcprivacy in Resources */,
 				4FF47EE42B0434D2001829EE /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -339,6 +511,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		8835EAAC40A0D79569517EC9 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -349,9 +528,34 @@
 				4F7294942B09807A00114DC1 /* FillUp.swift in Sources */,
 				4FB7B23A2B6365C6009E3362 /* AverageDistanceView.swift in Sources */,
 				4F7294912B096BE900114DC1 /* VehicleDetailView.swift in Sources */,
+				F1A402762C00000100000002 /* VehicleChartsView.swift in Sources */,
+				F1A402762C00002400000002 /* SeasonalComparisonView.swift in Sources */,
+				F1A402762C00FA3200000002 /* ChartMarkerView.swift in Sources */,
+				F1A402762C00FA3200000012 /* MarkerIconPicker.swift in Sources */,
+				F1A402762C00FA3200000022 /* ServiceVisit.swift in Sources */,
+				F1A402762C00FA3200000032 /* ServiceHistoryView.swift in Sources */,
+				F1A402762C00FC2400000032 /* OwnershipCostView.swift in Sources */,
+				F1A402762C10AA3100000032 /* VehicleQuestions.swift in Sources */,
+				F1A402762C10AA3200000032 /* AskVehicleView.swift in Sources */,
+				F1A402762C10AA3300000032 /* VehicleQuestionIntents.swift in Sources */,
+				F1A402762C10AA3400000032 /* FillUpSearch.swift in Sources */,
+				F1A402762C00FB1300000032 /* ServiceShopPicker.swift in Sources */,
+				F1A402762C00FB1100000032 /* ServiceSheetReader.swift in Sources */,
+				F1A402762C00FB1200000032 /* ServiceSheetImport.swift in Sources */,
+				F1A402762C00002500000002 /* VehicleBackup.swift in Sources */,
+				F1A402762C00002600000002 /* VehicleBackupView.swift in Sources */,
 				4FEF4CE02B0C4394007900D2 /* FillUpsListView.swift in Sources */,
 				4FF47F0C2B04357D001829EE /* Vehicle.swift in Sources */,
 				4FEC8C7E2B0A7BB4002DAFEB /* FillUpFormView.swift in Sources */,
+				9237306C8A6448FFB6C015C0 /* PumpDisplayReader.swift in Sources */,
+				9237306C8A6448FFB6C015C2 /* PumpScanButton.swift in Sources */,
+				D3405A818A6448FFB6C015C2 /* TripScanButton.swift in Sources */,
+				D34ACBF18A6448FFB6C015C2 /* LiveScanCamera.swift in Sources */,
+				D3416A828A6448FFB6C015C2 /* FailedScans.swift in Sources */,
+				D3405A828A6448FFB6C015C2 /* TripDisplayReader.swift in Sources */,
+				7A42336C8A6448FFB6C015C2 /* StationPicker.swift in Sources */,
+				8B42336C8A6448FFB6C015C2 /* StationMatch.swift in Sources */,
+				1A52230F8A6448FFB6C015C2 /* StationMigration.swift in Sources */,
 				4FEF4CE22B0D7EB2007900D2 /* VehicleFillUpsCardView.swift in Sources */,
 				4F72948F2B09228300114DC1 /* VehicleListItem.swift in Sources */,
 				4FF47EE02B0434D1001829EE /* VehicleListView.swift in Sources */,
@@ -362,6 +566,7 @@
 				4F81CBB92B0D82FB0059E95F /* AddFillUpButton.swift in Sources */,
 				4F33144B2B0DA861003934B3 /* MathUtils.swift in Sources */,
 				4FF47EDE2B0434D1001829EE /* commutr_v2App.swift in Sources */,
+				FBB8731E2B0434D1001829EE /* WidgetDraft.swift in Sources */,
 				4FF47F102B0476B1001829EE /* VehicleFormView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -383,9 +588,24 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B1D387529B7000B73048BE54 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E032AFC2B062A10BD0C42E12 /* LogFillUpWidget.swift in Sources */,
+				FBB8731F2B0434D1001829EE /* WidgetDraft.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		1A795AFEEE99E78A10763DBF /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = LogFillUpWidget;
+			target = 0C76EDA53743986502969170 /* LogFillUpWidget */;
+			targetProxy = 8D27E7452F032BB6B0D5F2A3 /* PBXContainerItemProxy */;
+		};
 		4FF47EF02B0434D2001829EE /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 4FF47ED92B0434D1001829EE /* commutr_v2 */;
@@ -399,6 +619,53 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		0A4DE0C477AEC7DDE74BE2ED /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 32;
+				DEVELOPMENT_TEAM = 694EQ53NPH;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = LogFillUpWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Log Fill-Up";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 2.5;
+				CODE_SIGN_ENTITLEMENTS = LogFillUpWidget/LogFillUpWidget.entitlements;
+				PRODUCT_BUNDLE_IDENTIFIER = com.austinwebre.commutr.LogFillUpWidget;
+				PRODUCT_NAME = LogFillUpWidget;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		0B81345CF532B474CB053185 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 32;
+				DEVELOPMENT_TEAM = 694EQ53NPH;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = LogFillUpWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Log Fill-Up";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 2.5;
+				CODE_SIGN_ENTITLEMENTS = LogFillUpWidget/LogFillUpWidget.entitlements;
+				PRODUCT_BUNDLE_IDENTIFIER = com.austinwebre.commutr.LogFillUpWidget;
+				PRODUCT_NAME = LogFillUpWidget;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
 		4FF47F002B0434D2001829EE /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -457,6 +724,7 @@
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 			};
@@ -513,6 +781,7 @@
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				VALIDATE_PRODUCT = YES;
 			};
@@ -521,11 +790,11 @@
 		4FF47F032B0434D2001829EE /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = Elm;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = commutr_v2/commutr_v2.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 32;
 				DEVELOPMENT_ASSET_PATHS = "\"commutr_v2/Preview Content\"";
 				DEVELOPMENT_TEAM = 694EQ53NPH;
 				ENABLE_PREVIEWS = YES;
@@ -542,7 +811,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.4;
+				MARKETING_VERSION = 2.5;
 				PRODUCT_BUNDLE_IDENTIFIER = com.austinwebre.commutr;
 				PRODUCT_NAME = "Daily Commutr";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -554,11 +823,11 @@
 		4FF47F042B0434D2001829EE /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = Elm;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = commutr_v2/commutr_v2.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 32;
 				DEVELOPMENT_ASSET_PATHS = "\"commutr_v2/Preview Content\"";
 				DEVELOPMENT_TEAM = 694EQ53NPH;
 				ENABLE_PREVIEWS = YES;
@@ -575,7 +844,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.4;
+				MARKETING_VERSION = 2.5;
 				PRODUCT_BUNDLE_IDENTIFIER = com.austinwebre.commutr;
 				PRODUCT_NAME = "Daily Commutr";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -587,7 +856,6 @@
 		4FF47F062B0434D2001829EE /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -599,14 +867,13 @@
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/commutr_v2.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/commutr_v2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Daily Commutr.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Daily Commutr";
 			};
 			name = Debug;
 		};
 		4FF47F072B0434D2001829EE /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -618,14 +885,13 @@
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/commutr_v2.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/commutr_v2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Daily Commutr.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Daily Commutr";
 			};
 			name = Release;
 		};
 		4FF47F092B0434D2001829EE /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -642,7 +908,6 @@
 		4FF47F0A2B0434D2001829EE /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -659,6 +924,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		1F654EF796BF061E0C2736F0 /* Build configuration list for PBXNativeTarget "LogFillUpWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0A4DE0C477AEC7DDE74BE2ED /* Release */,
+				0B81345CF532B474CB053185 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		4FF47ED52B0434D1001829EE /* Build configuration list for PBXProject "commutr_v2" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

@@ -1,0 +1,63 @@
+{
+  "fill": {
+    "solid": "srgb:0.5529411764705883,0.8862745098039215,0.8666666666666667,1.0"
+  },
+  "groups": [
+    {
+      "layers": [
+        {
+          "image-name": "3.svg",
+          "name": "Enamel trigger"
+        }
+      ],
+      "name": "Enamel trigger",
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.35
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.18
+      }
+    },
+    {
+      "layers": [
+        {
+          "image-name": "2.svg",
+          "name": "Cast glass handle"
+        }
+      ],
+      "name": "Cast glass handle",
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.35
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.18
+      }
+    },
+    {
+      "layers": [
+        {
+          "image-name": "1.svg",
+          "name": "Spout and heel"
+        }
+      ],
+      "name": "Spout and heel",
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.35
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.18
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": [
+      "iOS"
+    ]
+  }
+}

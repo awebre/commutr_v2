@@ -1,0 +1,63 @@
+{
+  "fill": {
+    "solid": "srgb:0.16,0.25,0.27,1"
+  },
+  "groups": [
+    {
+      "layers": [
+        {
+          "image-name": "3.svg",
+          "name": "Raised numerals"
+        }
+      ],
+      "name": "Raised numerals",
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.13
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.18
+      }
+    },
+    {
+      "layers": [
+        {
+          "image-name": "2.svg",
+          "name": "Counter drums"
+        }
+      ],
+      "name": "Counter drums",
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.13
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.18
+      }
+    },
+    {
+      "layers": [
+        {
+          "image-name": "1.svg",
+          "name": "Recessed dash panel"
+        }
+      ],
+      "name": "Recessed dash panel",
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.13
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.18
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": [
+      "iOS"
+    ]
+  }
+}

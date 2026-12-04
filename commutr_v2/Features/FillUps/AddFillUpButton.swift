@@ -20,7 +20,7 @@ struct AddFillUpButton: View {
             .cornerRadius(10)
             .sheet(isPresented: $isAdding){
                 NavigationStack{
-                    FillUpFormView(fillUpId: Binding.constant(nil), vehicle: vehicle, onClose: { isAdding = false })
+                    FillUpFormView(mode: .add(vehicle), onClose: { isAdding = false })
                 }
             }
         } else {
@@ -35,7 +35,7 @@ struct AddFillUpButton: View {
             .cornerRadius(10)
             .sheet(isPresented: $isAdding){
                 NavigationStack{
-                    FillUpFormView(fillUpId: Binding.constant(nil), vehicle: vehicle, onClose: { isAdding = false })
+                    FillUpFormView(mode: .add(vehicle), onClose: { isAdding = false })
                 }
             }
         }

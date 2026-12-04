@@ -1,0 +1,64 @@
+{
+  "fill": {
+    "solid": "srgb:0.055,0.153,0.180,1"
+  },
+  "groups": [
+    {
+      "name": "Glass leaf",
+      "layers": [
+        {
+          "name": "Glass leaf",
+          "image-name": "Glass leaf.svg",
+          "glass": true
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.48
+      }
+    },
+    {
+      "name": "Filled gauge",
+      "layers": [
+        {
+          "name": "Filled gauge",
+          "image-name": "Filled gauge.svg"
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.18
+      }
+    },
+    {
+      "name": "Clear glass disc",
+      "layers": [
+        {
+          "name": "Clear glass disc",
+          "image-name": "Clear disc.svg"
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.5
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": [
+      "iOS"
+    ]
+  }
+}
