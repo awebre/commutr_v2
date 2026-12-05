@@ -163,18 +163,16 @@ enum TripDisplayReader {
                 let scale = 120 / window.height
                 let scaled = crop.transformed(by: .init(scaleX: scale, y: scale))
                 guard let cg = context.createCGImage(scaled, from: scaled.extent) else { continue }
-                let request = VNRecognizeTextRequest()
-                request.recognitionLevel = .fast
-                request.usesLanguageCorrection = false
-                try VNImageRequestHandler(cgImage: cg).perform([request])
-                let letters = request.results?.compactMap { $0.topCandidates(1).first } ?? []
-                if letters.count == 1, let letter = letters.first, ["A", "B"].contains(letter.string),
-                   letter.confidence >= 0.5 {
-                    badges.append((letter.string, window))
+                if let letter = try selectorLetter(in: cg) {
+                    badges.append((letter, window))
                 }
             }
             if let first = badges.first, badges.allSatisfy({ $0.0 == first.0 && $0.1.intersects(first.1) }) {
                 badges = [first]
+            }
+            if badges.isEmpty,
+               let selector = try readInlineSelector(in: image, distance: line, lines: lines, context: context) {
+                badges = [selector]
             }
         }
         guard badges.count == 1, let (letter, box) = badges.first,
@@ -199,6 +197,49 @@ enum TripDisplayReader {
         guard let crop = context.createCGImage(image, from: review) else { return nil }
         return TripReading(label: "Trip " + letter, distance: distance,
                            unit: compact(line.text).hasSuffix("km") ? "km" : "mi", crop: crop)
+    }
+
+    private static func readInlineSelector(in image: CIImage, distance: PumpDisplayReader.Line,
+                                           lines: [PumpDisplayReader.Line], context: CIContext) throws -> (String, CGRect)? {
+        let bounds = distance.bounds
+        let height = bounds.height
+        // The arrow selector is aligned with the distance, directly above its Reset control.
+        guard lines.contains(where: {
+            let gap = bounds.midY - $0.bounds.midY
+            return $0.text.range(of: #"(?i)\breset\s*$"#, options: .regularExpression) != nil &&
+                gap > height && gap < 2.5 * height && $0.bounds.maxX > bounds.minX &&
+                $0.bounds.minX < bounds.minX + 0.5 * bounds.width
+        }) else { return nil }
+
+        let row = VNImageRectForNormalizedRect(bounds, Int(image.extent.width), Int(image.extent.height))
+            .offsetBy(dx: image.extent.minX, dy: image.extent.minY)
+        let pixelHeight = row.height
+        let window = CGRect(x: row.minX - 4.15 * pixelHeight, y: row.midY - 0.72 * pixelHeight,
+                            width: 1.47 * pixelHeight, height: 1.25 * pixelHeight).intersection(image.extent)
+        guard !window.isEmpty else { return nil }
+        let crop = image.cropped(to: window)
+        let letters = try [100.0, 160.0].flatMap { targetHeight -> [String] in
+            let scale = targetHeight / window.height
+            let scaled = crop.transformed(by: .init(scaleX: scale, y: scale))
+            let contrasted = scaled.applyingFilter("CIColorControls", parameters: [kCIInputSaturationKey: 0, kCIInputContrastKey: 1.8])
+            return try [scaled, contrasted].compactMap { rendition in
+                guard let cg = context.createCGImage(rendition, from: rendition.extent) else { return nil }
+                return try selectorLetter(in: cg)
+            }
+        }
+        guard letters.count >= 2, let letter = letters.first, letters.allSatisfy({ $0 == letter }) else { return nil }
+        return (letter, window)
+    }
+
+    private static func selectorLetter(in image: CGImage) throws -> String? {
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = .fast
+        request.usesLanguageCorrection = false
+        try VNImageRequestHandler(cgImage: image).perform([request])
+        guard let observations = request.results, observations.count == 1,
+              let letter = observations[0].topCandidates(1).first, ["A", "B"].contains(letter.string),
+              letter.confidence >= 0.5 else { return nil }
+        return letter.string
     }
 }
 

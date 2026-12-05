@@ -60,12 +60,15 @@ enum PumpDisplayReader {
         }
 
         if let reading = try? readTouchscreenRows(in: image, original: original) { return reading }
-        guard original.filter({ field(for: $0) == .gallons }).count == 1,
-              original.filter({ field(for: $0) == .sale }).count == 1 else { return baseline }
-
-        let contrastRows = (try? recognize(VNImageRequestHandler(ciImage: contrast))) ?? []
-        return (try? readLabeledRows(in: image, original: original, supporting: supporting + fullSize + contrastRows,
-                                     confirmedGallons: baseline?.gallons)) ?? baseline
+        if original.filter({ field(for: $0) == .gallons }).count == 1,
+           original.filter({ field(for: $0) == .sale }).count == 1 {
+            let contrastRows = (try? recognize(VNImageRequestHandler(ciImage: contrast))) ?? []
+            if let reading = try? readLabeledRows(in: image, original: original, supporting: supporting + fullSize + contrastRows,
+                                                  confirmedGallons: baseline?.gallons) {
+                return reading
+            }
+        }
+        return baseline ?? (try? readSeparatedGallons(in: image, original: original))
     }
 
     static func interpret(original: [Line], supporting: [Line]) -> PumpDisplayReading? {
@@ -340,6 +343,86 @@ enum PumpDisplayReader {
         let saleRows = try readRow(in: image, around: sale.bounds, context: context)
         guard agreedAmount(in: saleRows, decimalPlaces: 2, minimumVotes: 2) == total else { return nil }
         return reading(gallons: gallons, sale: total, original: original)
+    }
+
+    private static func readSeparatedGallons(in image: CIImage, original: [Line]) throws -> PumpDisplayReading? {
+        // Some pumps print standalone $ and Gallons labels well to the left of the LCD.
+        let gallonLabels = original.filter { $0.text.caseInsensitiveCompare("Gallons") == .orderedSame }
+        let dollarLabels = original.filter { $0.text == "$" }
+        guard gallonLabels.count == 1, dollarLabels.count == 1,
+              let label = gallonLabels.first?.bounds, let dollar = dollarLabels.first?.bounds,
+              dollar.midX >= label.minX, dollar.midX <= label.maxX else { return nil }
+
+        let labelSeparation = dollar.midY - label.midY
+        guard labelSeparation > label.height, labelSeparation < 4 * label.height else { return nil }
+        let rows = original.map(\.compacted).filter { line in
+            let bounds = line.bounds
+            let labelGap = bounds.minX - label.maxX
+            return line.decimalPlaces == 3 && labelGap > 0.22 && labelGap < 0.40 &&
+                abs(bounds.midY - label.midY) < 0.4 * bounds.height &&
+                labelSeparation > bounds.height && labelSeparation < 2 * bounds.height
+        }
+        guard rows.count <= 1 else { return nil }
+        let context = CIContext()
+        let bounds: CGRect
+        if let row = rows.first {
+            let rect = imageRect(row.bounds, in: image)
+            bounds = rect.insetBy(dx: -0.15 * rect.width, dy: -0.12 * rect.height)
+                .offsetBy(dx: 0, dy: 0.06 * rect.height).intersection(image.extent)
+        } else if let located = try locateSeparatedVolume(in: image, label: label, separation: labelSeparation, context: context) {
+            bounds = located
+        } else {
+            return nil
+        }
+        let passes = try [280.0, 300.0, 360.0, 400.0].flatMap { height -> [[Line]] in
+            let enlarged = resizedCrop(image, to: bounds, height: height)
+            let contrast = highContrast(enlarged)
+            return try [enlarged, contrast, contrast.applyingFilter("CIColorInvert")].map { image in
+                guard let rendered = context.createCGImage(image, from: image.extent) else { return [] }
+                return try recognize(VNImageRequestHandler(cgImage: rendered))
+            }
+        }
+        let commaNormalized = passes.map { lines in
+            lines.map { line in
+                guard line.text.range(of: #"^[0-9]{1,3},[0-9]{3}$"#, options: .regularExpression) != nil else { return line }
+                return Line(text: line.text.replacingOccurrences(of: ",", with: "."), bounds: line.bounds)
+            }
+        }
+        guard let gallons = agreedAmount(in: commaNormalized, decimalPlaces: 3, minimumVotes: 3),
+              agreedAmount(in: passes, decimalPlaces: 3, minimumVotes: 2) == gallons else { return nil }
+        return reading(gallons: gallons, sale: nil, original: original)
+    }
+
+    private static func locateSeparatedVolume(in image: CIImage, label: CGRect, separation: CGFloat,
+                                              context: CIContext) throws -> CGRect? {
+        // When full-frame OCR misses the digits entirely, use the printed labels to find the lower row.
+        let search = CGRect(x: label.maxX + separation, y: label.midY - 0.73 * separation,
+                            width: 2.25 * separation, height: 1.02 * separation)
+        let bounds = imageRect(search, in: image).intersection(image.extent)
+        guard !bounds.isEmpty else { return nil }
+        let rows = try [360.0, 400.0].compactMap { height -> Line? in
+            let rendition = highContrast(resizedCrop(image, to: bounds, height: height))
+            guard let rendered = context.createCGImage(rendition, from: rendition.extent) else { return nil }
+            let numbers = try recognize(VNImageRequestHandler(cgImage: rendered)).map(\.compacted).filter {
+                $0.decimalPlaces == 3 && (0.25...0.75).contains($0.bounds.midY)
+            }
+            return numbers.count == 1 ? numbers.first : nil
+        }
+        guard rows.count == 2, rows[0].amount == rows[1].amount, rows[0].bounds.intersects(rows[1].bounds) else { return nil }
+        let span = rows[0].bounds.union(rows[1].bounds)
+        let width = span.width * bounds.width
+        return CGRect(x: bounds.minX + span.minX * bounds.width - 0.15 * width, y: bounds.minY,
+                      width: 1.3 * width, height: bounds.height).intersection(image.extent)
+    }
+
+    private static func imageRect(_ bounds: CGRect, in image: CIImage) -> CGRect {
+        VNImageRectForNormalizedRect(bounds, Int(image.extent.width), Int(image.extent.height))
+            .offsetBy(dx: image.extent.minX, dy: image.extent.minY)
+    }
+
+    private static func resizedCrop(_ image: CIImage, to bounds: CGRect, height: CGFloat) -> CIImage {
+        image.cropped(to: bounds).transformed(by: .init(translationX: -bounds.minX, y: -bounds.minY))
+            .applyingFilter("CILanczosScaleTransform", parameters: [kCIInputScaleKey: height / bounds.height])
     }
 
     private static func confirmedSale(from line: Line, supporting: [Line]) -> Decimal? {
