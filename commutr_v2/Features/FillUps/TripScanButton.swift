@@ -15,20 +15,14 @@ struct TripScanButton: View {
     @State private var failed = false
 
     var body: some View {
-        HStack {
-            if requestID != nil {
-                ProgressView("Reading trip meter…")
-            } else {
-                Button("Scan trip meter", systemImage: "viewfinder") {
-                    if UIImagePickerController.isSourceTypeAvailable(.camera) { camera = true }
-                    else { picker = true }
-                }
-                Spacer()
-                Button("Choose dashboard photo", systemImage: "photo") { picker = true }
-                    .labelStyle(.iconOnly)
-            }
-        }
-        .buttonStyle(.borderless)
+        ScanTriggerControls(
+            isBusy: requestID != nil,
+            progressTitle: "Reading trip meter…",
+            scanTitle: "Scan trip meter",
+            photoTitle: "Choose dashboard photo",
+            onCamera: { camera = true },
+            onPhotoLibrary: { picker = true }
+        )
         .photosPicker(isPresented: $picker, selection: $item, matching: .images)
         .onChange(of: item) { if item != nil { requestID = UUID() } }
         .fullScreenCover(isPresented: $camera, onDismiss: {
@@ -37,27 +31,44 @@ struct TripScanButton: View {
             LiveScanCamera(mode: .trip) { capture = $0; camera = false }
         }
         .task(id: requestID) {
-            guard requestID != nil else { return }
-            defer { capture = nil; item = nil; requestID = nil }
+            guard let activeID = requestID else { return }
+            let capturedData = capture
+            let pickedItem = item
+            capture = nil
+            item = nil
+            defer {
+                if requestID == activeID { requestID = nil }
+            }
             recognizedText = []
             photo = nil
             reading = nil
             do {
                 let data: Data?
-                if let capture { data = capture } else { data = try await item?.loadTransferable(type: Data.self) }
-                guard let data else { failed = true; return }
-                photo = UIImage(data: data)
+                if let capturedData { data = capturedData } else { data = try await pickedItem?.loadTransferable(type: Data.self) }
+                try Task.checkCancellation()
+                guard let data, let decoded = UIImage(data: data) else {
+                    if requestID == activeID { failed = true }
+                    return
+                }
+                photo = decoded
                 let (result, lines) = try await Task.detached(priority: .userInitiated) {
                     var lines: [String] = []
                     let result = try TripDisplayReader.read(data) { lines = $0 }
                     return (result, lines)
                 }.value
                 try Task.checkCancellation()
+                guard requestID == activeID else { return }
                 recognizedText = lines
                 reading = result
-                reviewing = photo != nil
-                failed = photo == nil
-            } catch { if !Task.isCancelled { reviewing = photo != nil; failed = photo == nil } }
+                reviewing = true
+            } catch is CancellationError {
+                return
+            } catch {
+                if !Task.isCancelled && requestID == activeID {
+                    reviewing = photo != nil
+                    failed = photo == nil
+                }
+            }
         }
         .sheet(isPresented: $reviewing, onDismiss: { reading = nil; photo = nil }) {
             if let photo {

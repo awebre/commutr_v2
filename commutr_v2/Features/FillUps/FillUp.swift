@@ -42,7 +42,7 @@ struct GasStation: Codable, Hashable, Identifiable {
 }
 
 @Model
-final class FillUp : Identifiable {
+final class FillUp {
     var backupID: UUID?
     var date: Date?
     var distance: Decimal?
@@ -82,12 +82,24 @@ final class FillUp : Identifiable {
         self.notes = notes
     }
     
+    var miles: Decimal? {
+        distance.map { distanceUnit == .kilometers ? $0 / MathUtils.kilometersPerMile : $0 }
+    }
+
+    var gallons: Decimal? {
+        fuelAmount.map { fuelUnit == .liters ? $0 / MathUtils.litersPerGallon : $0 }
+    }
+
+    var pricePerGallon: Decimal? {
+        pricePerFuelAmount.map { fuelUnit == .liters ? $0 * MathUtils.litersPerGallon : $0 }
+    }
+
     var total: Decimal {
         return MathUtils.totalCost(fuelAmount: self.fuelAmount, pricePerFuelAmount: self.pricePerFuelAmount)
     }
-    
+
     var fuelEconomy: Decimal {
-        return MathUtils.fuelEconomy(fuelAmount: values.gallons, distance: values.miles)
+        return MathUtils.fuelEconomy(fuelAmount: gallons, distance: miles)
     }
 }
 
@@ -106,14 +118,13 @@ extension FillUp {
 
         func makeFillUp(for vehicle: Vehicle, in context: ModelContext) throws -> FillUp {
             let resolved = try Station.resolve(station, in: context)
-            return makeFillUp(for: vehicle, linkedStation: resolved.station)
+            return insertFillUp(for: vehicle, linkedStation: resolved.station, in: context)
         }
 
         func saveNewFillUp(for vehicle: Vehicle, in context: ModelContext,
                            save: (ModelContext) throws -> Void = { try $0.save() }) throws {
             let resolved = try Station.resolve(station, in: context)
-            let entry = makeFillUp(for: vehicle, linkedStation: resolved.station)
-            context.insert(entry)
+            let entry = insertFillUp(for: vehicle, linkedStation: resolved.station, in: context)
             do {
                 try save(context)
             } catch {
@@ -125,7 +136,7 @@ extension FillUp {
             }
         }
 
-        private func makeFillUp(for vehicle: Vehicle, linkedStation: Station?) -> FillUp {
+        private func insertFillUp(for vehicle: Vehicle, linkedStation: Station?, in context: ModelContext) -> FillUp {
             let fillUp = FillUp(
                 date: date,
                 distance: distance,
@@ -137,6 +148,7 @@ extension FillUp {
                 notes: notes
             )
             fillUp.markerLabel = markerLabel
+            context.insert(fillUp)
             fillUp.linkedStation = linkedStation
             fillUp.vehicle = vehicle
             return fillUp
@@ -176,8 +188,8 @@ extension FillUp {
 }
 
 extension FillUp.Values {
-    var miles: Decimal? { distance.map { distanceUnit == .kilometers ? $0 / 1.609344 : $0 } }
-    var gallons: Decimal? { fuelAmount.map { fuelUnit == .liters ? $0 / 3.785411784 : $0 } }
+    var miles: Decimal? { distance.map { distanceUnit == .kilometers ? $0 / MathUtils.kilometersPerMile : $0 } }
+    var gallons: Decimal? { fuelAmount.map { fuelUnit == .liters ? $0 / MathUtils.litersPerGallon : $0 } }
 }
 
 enum DistanceUnit : Codable {
@@ -202,9 +214,17 @@ struct FillUpDraft: Codable {
 
     static let key = "fillUpDrafts.v1"
 
+    static func load(from defaults: UserDefaults = .standard) throws -> [Self] {
+        guard let data = defaults.data(forKey: key) else { return [] }
+        return try JSONDecoder().decode([Self].self, from: data)
+    }
+
+    static func decode(from data: Data) -> [Self] {
+        (try? JSONDecoder().decode([Self].self, from: data)) ?? []
+    }
+
     static var stored: [Self] {
-        guard let data = UserDefaults.standard.data(forKey: key) else { return [] }
-        return (try? JSONDecoder().decode([Self].self, from: data)) ?? []
+        (try? load(from: .standard)) ?? []
     }
 
     static func write(_ values: FillUp.Values?, for vehicleID: Vehicle.ID) {

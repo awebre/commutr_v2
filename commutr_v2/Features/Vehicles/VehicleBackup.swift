@@ -133,13 +133,6 @@ struct VehicleBackup: Codable {
     }
 }
 
-extension FillUpDraft {
-    static func load(from defaults: UserDefaults) throws -> [Self] {
-        guard let data = defaults.data(forKey: key) else { return [] }
-        return try JSONDecoder().decode([Self].self, from: data)
-    }
-}
-
 struct RestorePreview {
     enum Key: Hashable { case car(UUID), tank(UUID), draft(UUID), marker(UUID) }
     enum Status: String { case missing = "Missing", identical = "Identical", conflict = "Different", possible = "Possible match" }
@@ -212,13 +205,9 @@ struct RestorePreview {
         for var event in backup.markers {
             let existing = markers[event.id]
             event.service = event.serviceForRestore(version: backup.version, current: existing?.service)
-            func detail(_ item: VehicleBackup.Event) -> String {
-                [VehicleEvent.date(for: item.day)?.formatted(date: .abbreviated, time: .omitted), item.label, item.iconName.map { MarkerIcon(stored: $0).title }, item.service?.shop, item.service?.invoiceTotal?.formatted(.currency(code: "USD")), item.service?.cardSurcharge.map { "Card surcharge " + $0.formatted(.currency(code: "USD")) }, item.service.map { "\($0.items.count) items" }]
-                    .compactMap { $0 }.joined(separator: " · ")
-            }
             result.append(Row(id: .marker(event.id), vehicle: event.vehicle, title: event.service == nil && existing?.service == nil ? "Chart marker" : "Service visit",
                               status: Self.status(existing, event, candidate: false),
-                              incoming: detail(event), current: existing.map(detail)))
+                              incoming: Self.detail(event), current: existing.map(Self.detail)))
         }
         for draft in backup.drafts {
             let existing = drafts[draft.vehicle]
@@ -240,13 +229,25 @@ struct RestorePreview {
             .compactMap { $0 }.joined(separator: " · ")
     }
 
+    private static func detail(_ item: VehicleBackup.Event) -> String {
+        [VehicleEvent.date(for: item.day)?.formatted(date: .abbreviated, time: .omitted),
+         item.label,
+         item.iconName.map { MarkerIcon(stored: $0).title },
+         item.service?.shop,
+         item.service?.invoiceTotal?.formatted(.currency(code: "USD")),
+         item.service?.cardSurcharge.map { "Card surcharge " + $0.formatted(.currency(code: "USD")) },
+         item.service.map { "\($0.items.count) items" }]
+            .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
     private static func detail(_ values: FillUp.Values) -> String {
         [values.date?.formatted(date: .abbreviated, time: .omitted),
          values.distance.map { $0.formatted() + (values.distanceUnit == .kilometers ? " km" : " mi") },
          values.fuelAmount.map { $0.formatted() + (values.fuelUnit == .liters ? " L" : " gal") },
          values.pricePerFuelAmount.map { "$" + $0.formatted() + (values.fuelUnit == .liters ? "/L" : "/gal") },
          values.station?.name, values.station?.address, values.notes,
-         values.markerLabel.map { "Marker: " + $0 }].compactMap { $0 }.joined(separator: " · ")
+         values.markerLabel.map { "Marker: " + $0 }]
+            .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
     func canSelect(_ row: Row, selection: Set<Key>) -> Bool {
@@ -260,7 +261,8 @@ struct RestorePreview {
     }
 
     @MainActor
-    func restore(selection: Set<Key>, container: ModelContainer, defaults: UserDefaults = .standard) throws {
+    @discardableResult
+    func restore(selection: Set<Key>, container: ModelContainer, defaults: UserDefaults = .standard) throws -> Int {
         let context = ModelContext(container)
         context.autosaveEnabled = false
         let now = try VehicleBackup(context: context, defaults: defaults)
@@ -294,7 +296,6 @@ struct RestorePreview {
             } else {
                 let tank = try item.values.makeFillUp(for: vehicle, in: context)
                 tank.backupID = item.id
-                context.insert(tank)
             }
         }
         let events = Dictionary(uniqueKeysWithValues: try context.fetch(FetchDescriptor<VehicleEvent>()).map { ($0.eventID, $0) })
@@ -310,8 +311,9 @@ struct RestorePreview {
                 event.label = item.label
                 event.vehicle = vehicle
             } else {
-                target = VehicleEvent(vehicle: vehicle, date: date, label: item.label, id: item.id, iconName: item.iconName)
+                target = VehicleEvent(date: date, label: item.label, id: item.id, iconName: item.iconName)
                 context.insert(target)
+                target.vehicle = vehicle
             }
             if backup.version >= 3 {
                 let details = item.serviceForRestore(version: backup.version, current: target.serviceVisit?.values)
@@ -331,5 +333,6 @@ struct RestorePreview {
             drafts.sort { $0.updated > $1.updated }
             defaults.set(try JSONEncoder().encode(drafts), forKey: FillUpDraft.key)
         }
+        return chosen.count
     }
 }

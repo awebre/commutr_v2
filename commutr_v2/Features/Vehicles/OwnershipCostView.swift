@@ -30,7 +30,8 @@ struct OwnershipCosts {
         var entries: [Int: [Expense]] = [:]
         var missing = 0
         for vehicle in vehicles {
-            let prefix = vehicles.count > 1 ? vehicle.getName().trimmingCharacters(in: .whitespaces) + " · " : ""
+            let name = vehicle.getName()
+            let prefix = vehicles.count > 1 && !name.isEmpty ? name + " · " : ""
             for tank in category == .service ? [] : (vehicle.fillUps ?? []) {
                 if let place, tank.linkedStation?.name.localizedCaseInsensitiveCompare(place) != .orderedSame { continue }
                 guard let date = tank.date else { continue }
@@ -38,7 +39,7 @@ struct OwnershipCosts {
                 guard day >= trackingFrom, day <= through else { continue }
                 guard tank.fuelAmount != nil, tank.pricePerFuelAmount != nil else { missing += 1; continue }
                 let station = tank.linkedStation?.name ?? ""
-                entries[day, default: []].append(Expense(label: station.isEmpty ? "Fill-up" : "Fill-up · " + station,
+                entries[day, default: []].append(Expense(label: prefix + (station.isEmpty ? "Fill-up" : "Fill-up · " + station),
                                                          amount: tank.total, isService: false))
             }
             for event in category == .fuel ? [] : (vehicle.events ?? []) {

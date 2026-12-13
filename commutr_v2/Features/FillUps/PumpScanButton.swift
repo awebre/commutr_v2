@@ -37,26 +37,14 @@ struct PumpScanButton: View {
     @State private var showReadError = false
 
     var body: some View {
-        let hasCamera = UIImagePickerController.isSourceTypeAvailable(.camera)
-        HStack {
-            if request != nil {
-                ProgressView("Reading Pump…")
-            } else {
-                Button("Scan Pump", systemImage: "viewfinder") {
-                    if hasCamera {
-                        showingCamera = true
-                    } else {
-                        showingPhotoPicker = true
-                    }
-                }
-                if hasCamera {
-                    Spacer()
-                    Button("Choose Pump Photo", systemImage: "photo") { showingPhotoPicker = true }
-                        .labelStyle(.iconOnly)
-                }
-            }
-        }
-        .buttonStyle(.borderless)
+        ScanTriggerControls(
+            isBusy: request != nil,
+            progressTitle: "Reading Pump…",
+            scanTitle: "Scan Pump",
+            photoTitle: "Choose Pump Photo",
+            onCamera: { showingCamera = true },
+            onPhotoLibrary: { showingPhotoPicker = true }
+        )
         .photosPicker(isPresented: $showingPhotoPicker, selection: $selectedPhoto, matching: .images)
         .fullScreenCover(isPresented: $showingCamera, onDismiss: scanCapturedPhoto) {
             LiveScanCamera(mode: .pump) { photo in
@@ -95,10 +83,11 @@ struct PumpScanButton: View {
                         if let sale = review.reading.sale {
                             LabeledContent(review.reading.requiresGallonConfirmation ? "Suggested total" : "Pump Total", value: sale.formatted(.currency(code: "USD")))
                         }
-                        if !review.reading.requiresGallonConfirmation, let price = review.reading.pricePerGallon {
-                            LabeledContent("Price per Gallon", value: price.formatted(
-                                .currency(code: "USD").precision(.fractionLength(3))
-                            ))
+                        if let price = review.reading.pricePerGallon {
+                            LabeledContent(
+                                review.reading.requiresGallonConfirmation ? "Estimated $/US gal" : "Price per Gallon",
+                                value: price.formatted(.currency(code: "USD").precision(.fractionLength(3)))
+                            )
                         }
                     } footer: {
                         if review.reading.requiresGallonConfirmation {
@@ -194,7 +183,7 @@ struct PumpScanButton: View {
     private func reportedValues(_ reading: PumpDisplayReading, station: GasStation?) -> [String: String] {
         var values = [reading.requiresGallonConfirmation ? "Volume (unit unconfirmed)" : "Gallons": "\(reading.gallons)"]
         if let sale = reading.sale { values["Sale ($)"] = "\(sale)" }
-        if !reading.requiresGallonConfirmation, let price = reading.pricePerGallon {
+        if let price = reading.pricePerGallon {
             values[reading.isPriceEstimated ? "Estimated $/gal" : "$/gal"] = "\(price)"
         }
         if let station { values["Station"] = station.name }
@@ -227,6 +216,7 @@ struct PumpScanButton: View {
             }
             try Task.checkCancellation()
             guard let data, let photo = UIImage(data: data) else {
+                nearby.stop()
                 showReadError = true
                 return
             }
@@ -245,12 +235,15 @@ struct PumpScanButton: View {
                 chosen = nil
                 review = Review(photo: photo, text: text, reading: reading)
             } else {
+                nearby.stop()
                 unreadText = text
                 unreadPhoto = photo
             }
         } catch is CancellationError {
+            nearby.stop()
             return
         } catch {
+            nearby.stop()
             if let decodedPhoto { unreadPhoto = decodedPhoto } else { showReadError = true }
         }
     }

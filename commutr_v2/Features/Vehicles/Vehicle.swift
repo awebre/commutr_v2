@@ -9,7 +9,7 @@ import Foundation
 import SwiftData
 
 @Model
-final class Vehicle : Identifiable {
+final class Vehicle: Identifiable {
     var backupID: UUID?
     var make: String?
     var model: String?
@@ -35,6 +35,7 @@ final class Vehicle : Identifiable {
         guard modelContext === context, !isDeleted else { return }
         // Preserve any other pending edits before starting this operation.
         try context.save()
+        let deletedID = action == .permanentlyDelete ? id : nil
         switch action {
         case .archive:
             guard archivedAt == nil else { return }
@@ -53,6 +54,9 @@ final class Vehicle : Identifiable {
             context.rollback()
             throw error
         }
+        if let deletedID {
+            FillUpDraft.write(nil, for: deletedID)
+        }
     }
     
     @Relationship(deleteRule: .cascade)
@@ -67,8 +71,17 @@ final class Vehicle : Identifiable {
         self.fillUps = []
     }
     
-    public func getName() -> String {
-        return "\(self.year ?? "") \(self.make ?? "") \(self.model ?? "")"
+    func getName() -> String {
+        [year, make, model]
+            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+    }
+
+    static func current(in vehicles: [Vehicle], savedIDData: Data? = UserDefaults.standard.data(forKey: "currentVehicleID")) -> Vehicle? {
+        let active = vehicles.filter { $0.archivedAt == nil }
+        let id = savedIDData.flatMap { try? JSONDecoder().decode(Vehicle.ID.self, from: $0) }
+        return active.first { $0.id == id } ?? active.first { $0.isPrimary == true } ?? active.first
     }
 }
 
@@ -83,7 +96,7 @@ final class VehicleEvent {
     var label: String = ""
     var vehicle: Vehicle?
 
-    init(vehicle: Vehicle, date: Date, label: String, id: UUID = UUID(), iconName: String? = nil) {
+    init(vehicle: Vehicle? = nil, date: Date, label: String, id: UUID = UUID(), iconName: String? = nil) {
         self.vehicle = vehicle
         self.day = Self.day(for: date)
         self.label = label
@@ -111,7 +124,9 @@ final class VehicleEvent {
             let id = tank.backupID ?? UUID()
             tank.backupID = id
             if try context.fetchCount(FetchDescriptor<VehicleEvent>(predicate: #Predicate { $0.eventID == id })) == 0 {
-                context.insert(VehicleEvent(vehicle: vehicle, date: date, label: label, id: id))
+                let event = VehicleEvent(date: date, label: label, id: id)
+                context.insert(event)
+                event.vehicle = vehicle
             }
             tank.markerLabel = nil
         }

@@ -9,16 +9,28 @@ import SwiftUI
 import SwiftData
 
 struct VehicleListView: View {
+    private enum FormRoute: Identifiable {
+        case add
+        case edit(Vehicle)
+
+        var id: String {
+            switch self {
+            case .add: "add"
+            case .edit(let vehicle): "edit-\(ObjectIdentifier(vehicle))"
+            }
+        }
+    }
+
     @Environment(\.modelContext) private var modelContext
-    @Query private var vehicles: [Vehicle]
-    
+    @Query(sort: [SortDescriptor(\Vehicle.make), SortDescriptor(\Vehicle.model), SortDescriptor(\Vehicle.year)])
+    private var vehicles: [Vehicle]
+
     var selectedID: Vehicle.ID?
     var archivedSelection: () -> Void
-    @State private var isEditing = false
+    @State private var formRoute: FormRoute?
     @State private var errorMessage: String?
     private var activeVehicles: [Vehicle] { vehicles.filter { $0.archivedAt == nil } }
     private var archivedVehicles: [Vehicle] { vehicles.filter { $0.archivedAt != nil } }
-    @State private var vehicleId: Vehicle.ID?
     
     var body: some View {
         List {
@@ -39,7 +51,7 @@ struct VehicleListView: View {
         .navigationTitle("Your Vehicles")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button("Add Vehicle", systemImage: "plus", action: openAddModal)
+                Button("Add Vehicle", systemImage: "plus") { formRoute = .add }
             }
         }
         .alert("Couldn’t update vehicle", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
@@ -47,17 +59,21 @@ struct VehicleListView: View {
         } message: {
             Text(errorMessage ?? "")
         }
-        .sheet(isPresented: $isEditing){
-            NavigationStack{
-                VehicleFormView(vehicleId: $vehicleId, onClose: closeModal)
+        .sheet(item: $formRoute) { route in
+            NavigationStack {
+                switch route {
+                case .add:
+                    VehicleFormView(vehicle: nil, onClose: { formRoute = nil })
+                case .edit(let vehicle):
+                    VehicleFormView(vehicle: vehicle, onClose: { formRoute = nil })
+                }
             }
-            
         }
     }
-    
+
     private func row(_ vehicle: Vehicle, archived: Bool) -> some View {
         VehicleManagementRow(vehicle: vehicle, archived: archived, isSelected: vehicle.id == selectedID,
-                             edit: { openEditModal(id: vehicle.id) },
+                             edit: { formRoute = .edit(vehicle) },
                              perform: { perform($0, vehicle) })
     }
 
@@ -73,25 +89,6 @@ struct VehicleListView: View {
         }
     }
 
-    private func openEditModal(id: Vehicle.ID) {
-        vehicleId = id
-        openModal()
-    }
-    
-    private func openAddModal() {
-        vehicleId = nil
-        openModal()
-    }
-    
-    private func openModal() {
-        isEditing = true
-    }
-    
-    private func closeModal() {
-        vehicleId = nil
-        isEditing = false
-    }
-    
 }
 
 private struct VehicleManagementRow: View {
@@ -119,6 +116,7 @@ private struct VehicleManagementRow: View {
                         Label("Actions for \(vehicle.getName())", systemImage: "ellipsis.circle")
                             .labelStyle(.iconOnly)
                     }
+                    .buttonStyle(.borderless)
                 }
 
             } else {

@@ -47,7 +47,7 @@ struct ServiceHistoryView: View {
                 }
             }
         }
-        .navigationTitle(vehicle.getName().trimmingCharacters(in: .whitespaces))
+        .navigationTitle(vehicle.getName())
         .sheet(isPresented: $adding) {
             ChartMarkerView(vehicle: vehicle, event: nil, date: .now, history: [], newVisit: true)
         }
@@ -105,6 +105,10 @@ struct ServiceVisitDetail: View {
                 if let data = visit.invoiceData, let name = visit.invoiceName {
                     Button("View invoice", systemImage: "doc") {
                         do {
+                            if let old = previewFile {
+                                try? FileManager.default.removeItem(at: old)
+                                previewFile = nil
+                            }
                             let ext = (name as NSString).pathExtension
                             let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString).appendingPathExtension(ext)
                             try data.write(to: url, options: [.atomic, .completeFileProtection])
@@ -131,7 +135,16 @@ struct ServiceVisitDetail: View {
             ChartMarkerView(vehicle: vehicle, event: event, date: VehicleEvent.date(for: event.day) ?? .now,
                             history: vehicle.fillUps ?? [])
         }
-        .onChange(of: event.isDeleted || event.serviceVisit == nil) { _, gone in if gone { dismiss() } }
+        .onChange(of: event.isDeleted || event.serviceVisit == nil) { _, gone in
+            if gone {
+                if let file = previewFile {
+                    try? FileManager.default.removeItem(at: file)
+                    previewFile = nil
+                }
+                preview = nil
+                dismiss()
+            }
+        }
         .quickLookPreview($preview)
         .onChange(of: preview) { _, url in
             if url == nil, let file = previewFile {
@@ -158,34 +171,32 @@ struct ServiceVisitDraft: Equatable {
     var invoiceName: String?
     var invoiceData: Data?
 
+    private static func format(_ value: Decimal?) -> String {
+        value.map { NSDecimalNumber(decimal: $0).description(withLocale: Locale.current) } ?? ""
+    }
+
     init(_ values: ServiceVisit.Values) {
         shop = values.shop
         notes = values.notes
-        func format(_ value: Decimal?) -> String {
-            value.map { NSDecimalNumber(decimal: $0).description(withLocale: Locale.current) } ?? ""
-        }
-        odometer = format(values.odometerMiles)
-        total = format(values.invoiceTotal)
-        tax = format(values.tax)
-        cardSurcharge = format(values.cardSurcharge)
+        odometer = Self.format(values.odometerMiles)
+        total = Self.format(values.invoiceTotal)
+        tax = Self.format(values.tax)
+        cardSurcharge = Self.format(values.cardSurcharge)
         shown = values.showOnCharts
-        rows = values.items.map { Row(id: $0.id, name: $0.name, price: format($0.price), status: $0.status) }
+        rows = values.items.map { Row(id: $0.id, name: $0.name, price: Self.format($0.price), status: $0.status) }
         invoiceName = values.invoiceName
         invoiceData = values.invoiceData
     }
 
     mutating func include(_ reading: ServiceSheetReader.Reading, pages: Data) {
-        func format(_ value: Decimal?) -> String {
-            value.map { NSDecimalNumber(decimal: $0).description(withLocale: Locale.current) } ?? ""
-        }
         if shop.isEmpty { shop = reading.shop ?? "" }
-        if total.isEmpty { total = format(reading.total) }
-        if cardSurcharge.isEmpty { cardSurcharge = format(reading.cardSurcharge) }
-        if tax.isEmpty { tax = format(reading.tax) }
+        if total.isEmpty { total = Self.format(reading.total) }
+        if cardSurcharge.isEmpty { cardSurcharge = Self.format(reading.cardSurcharge) }
+        if tax.isEmpty { tax = Self.format(reading.tax) }
         if odometer.isEmpty { odometer = reading.miles ?? "" }
         var existing = rows
         for item in reading.items {
-            let price = format(item.price)
+            let price = Self.format(item.price)
             if let index = existing.firstIndex(where: { $0.name == item.name && $0.price == price && $0.status == item.status }) {
                 existing.remove(at: index)
             } else {
