@@ -1,6 +1,5 @@
 import Foundation
 import Vision
-import ImageIO
 
 /// Reads the printed invoice table using both text and its position on the page.
 enum ServiceSheetReader {
@@ -28,7 +27,6 @@ enum ServiceSheetReader {
         var date: Date?
         var shop: String?
         var miles: String?
-        var invoice: String?
         var total: Decimal?
         var tax: Decimal?
         var cardSurcharge: Decimal?
@@ -47,7 +45,13 @@ enum ServiceSheetReader {
             guard let candidate = observation.topCandidates(1).first else { return nil }
             let text = candidate.string
             let quad = try? candidate.boundingBox(for: text.startIndex..<text.endIndex)
-            let slope = quad.map { ($0.bottomLeft.y - $0.bottomRight.y) / max(0.001, $0.bottomRight.x - $0.bottomLeft.x) } ?? 0
+            let slope: CGFloat
+            if let quad, quad.bottomRight.x - quad.bottomLeft.x > 0.005 {
+                let raw = (quad.bottomLeft.y - quad.bottomRight.y) / (quad.bottomRight.x - quad.bottomLeft.x)
+                slope = min(max(raw, -0.5), 0.5)
+            } else {
+                slope = 0
+            }
             return Cell(text: text, box: observation.boundingBox, slope: slope)
         }
     }
@@ -58,18 +62,21 @@ enum ServiceSheetReader {
     }
 
     private static func money(_ text: String) -> Decimal? {
-        guard let amount = match(#"^\s*\$?\s*-?(?:\d{1,3}(?:,\d{3})+|\d+)\.\d{2}\s*$"#, text) else { return nil }
+        guard let amount = match(#"^\s*(?:-\s*\$|\$?\s*-?)\s*(?:\d{1,3}(?:,\d{3})+|\d+)\.\d{2}\s*$"#, text) else { return nil }
         return Decimal(string: amount.filter { $0.isNumber || ".-".contains($0) }, locale: Locale(identifier: "en_US_POSIX"))
     }
 
     private static func amount(beside label: Cell, in cells: [Cell]) -> Decimal? {
-        if let tail = match(#"\$?-?[\d,]+\.\d{2}\s*$"#, label.text) { return money(tail) }
+        if let tail = match(#"(?:-\s*\$|\$?\s*-?)[\d,]+\.\d{2}\s*$"#, label.text) { return money(tail) }
         let nearby = cells.filter { $0.x > label.box.maxX && money($0.text) != nil && label.rowDistance(to: $0) < 0.009 }
         return nearby.min { label.rowDistance(to: $0) < label.rowDistance(to: $1) }.flatMap { money($0.text) }
     }
 
     private static func labeledAmount(_ pattern: String, _ cells: [Cell]) -> Decimal? {
-        cells.first { match(pattern, $0.text) != nil }.flatMap { amount(beside: $0, in: cells) }
+        for cell in cells where match(pattern, cell.text) != nil {
+            if let found = amount(beside: cell, in: cells) { return found }
+        }
+        return nil
     }
 
     private static func under(_ label: Cell, in cells: [Cell], pattern: String) -> String? {
@@ -96,8 +103,8 @@ enum ServiceSheetReader {
             }
         }
         for cell in cells where cell.box.minX < 0.30 && cell.y < tableBottom {
-            guard let prefix = match(#"^[A-Z](?=\s|\*|$)"#, cell.text) else { continue }
-            let key = prefix.uppercased()
+            guard let range = cell.text.range(of: #"^[A-Z](?=\s|\*|$)"#, options: .regularExpression) else { continue }
+            let key = String(cell.text[range])
             if let total = totals[key] {
                 guard cell.y < total.y else { continue }
             } else {
@@ -130,7 +137,7 @@ enum ServiceSheetReader {
         let row = cells.filter { abs($0.y - anchor.y - tilt * ($0.x - anchor.x)) < 0.0065 }.sorted { $0.x < $1.x }
         let text = row.map(\.text).joined(separator: " ")
         let components = ["PARTS", "LABOR", "OTHER"].compactMap { label -> Decimal? in
-            guard let field = match(label + #"\s*:\s*\$?-?[\d,]+\.\d{2}\b"#, text),
+            guard let field = match(label + #"\s*:\s*(?:-\s*\$|\$?\s*-?)[\d,]+\.\d{2}\b"#, text),
                   let value = field.components(separatedBy: ":").last else { return nil }
             return money(value)
         }
@@ -223,11 +230,14 @@ enum ServiceSheetReader {
         var unrecognized = 0
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.calendar = Calendar(identifier: .gregorian)
         formatter.dateFormat = "ddMMMyy"
         for cells in pages {
             func label(_ pattern: String) -> Cell? { cells.first { match(pattern, $0.text) != nil } }
             if label("inspection checklist") != nil {
-                result.notes += inspectionNotes(cells)
+                for note in inspectionNotes(cells) where !result.notes.contains(note) {
+                    result.notes.append(note)
+                }
                 continue
             }
             if label("transaction amount|surcharge amount") != nil {
@@ -244,7 +254,7 @@ enum ServiceSheetReader {
                 }
                 continue
             }
-            guard label(#"TOTAL\s+LINE\s+[A-Z]\b|^\W*INVOICE\W*$|^THIS AMOUNT$|^INVOICE TOTAL|^AMOUNT DUE|LINE\s+OPCODE"#) != nil else {
+            guard label(#"TOTAL\s*LINE(?:\s*[A-Z]\b|\s*$)|^\W*INVOICE\W*$|^THIS AMOUNT\b|^INVOICE TOTAL|^AMOUNT DUE|LINE\s+OPCODE"#) != nil else {
                 unrecognized += 1
                 continue
             }
@@ -265,8 +275,17 @@ enum ServiceSheetReader {
             result.total = result.total ?? labeledAmount("^THIS AMOUNT|^INVOICE TOTAL|^AMOUNT DUE", cells)
             for item in invoiceItems(cells) {
                 if let prior = items[item.key] {
-                    let named = prior.status == .unconfirmed && item.status != .unconfirmed ? item : prior
-                    items[item.key] = Item(key: item.key, name: named.name, price: prior.price ?? item.price, status: named.status)
+                    let placeholder = "Invoice line " + item.key
+                    let chosenName: String
+                    if prior.name == placeholder && item.name != placeholder {
+                        chosenName = item.name
+                    } else if prior.status == .unconfirmed && item.status != .unconfirmed && item.name != placeholder {
+                        chosenName = item.name
+                    } else {
+                        chosenName = prior.name
+                    }
+                    let chosenStatus = prior.status == .unconfirmed && item.status != .unconfirmed ? item.status : prior.status
+                    items[item.key] = Item(key: item.key, name: chosenName, price: prior.price ?? item.price, status: chosenStatus)
                 } else {
                     items[item.key] = item
                 }
@@ -276,9 +295,8 @@ enum ServiceSheetReader {
             }
         }
         guard invoiceIDs.count <= 1 else { throw NSError(domain: "ServiceSheet", code: 1, userInfo: [NSLocalizedDescriptionKey: "These pages contain different invoice numbers. Select one shop visit at a time."]) }
-        result.invoice = invoiceIDs.first
         result.items = items.keys.sorted().compactMap { items[$0] }
-        if let id = result.invoice { result.notes.insert("Invoice #"+id, at: 0) }
+        if let id = invoiceIDs.first { result.notes.insert("Invoice #" + id, at: 0) }
         if let paid { result.notes.append("Card payment " + paid.formatted(.currency(code: "USD"))) }
         if let surcharge, let paid, let total = result.total, total + surcharge == paid {
             result.cardSurcharge = surcharge

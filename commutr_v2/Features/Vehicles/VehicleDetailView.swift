@@ -34,117 +34,17 @@ struct VehicleDetailView: View {
         .modelContainer(container)
 }
 
+#if DEBUG
 extension ModelContainer {
     @MainActor static func previewContainer() -> ModelContainer {
         let config = ModelConfiguration(isStoredInMemoryOnly: true)
         let container = try! ModelContainer(for: Vehicle.self, FillUp.self, configurations: config)
-        
+
         let vehicle = Vehicle(make: "Honda", model: "Accord", year: "2023", isPrimary: true)
-        
         container.mainContext.insert(vehicle)
-        
-        let fillUps = [
-            FillUp(
-                date: Date(),
-                distance: 100,
-                distanceUnit: .miles,
-                fuelAmount: 12.5,
-                fuelUnit: .gallons,
-                pricePerFuelAmount: 3.59,
-                priceUnit: .dollars,
-                notes: "Test fill-up"
-            ),
-            FillUp(
-                date: Date(),
-                distance: 100,
-                distanceUnit: .miles,
-                fuelAmount: 12.5,
-                fuelUnit: .gallons,
-                pricePerFuelAmount: 3.59,
-                priceUnit: .dollars,
-                notes: "Test fill-up"
-            ),
-            FillUp(
-                date: Date(),
-                distance: 100,
-                distanceUnit: .miles,
-                fuelAmount: 12.5,
-                fuelUnit: .gallons,
-                pricePerFuelAmount: 3.59,
-                priceUnit: .dollars,
-                notes: "Test fill-up"
-            ),
-            FillUp(
-                date: Date(),
-                distance: 100,
-                distanceUnit: .miles,
-                fuelAmount: 12.5,
-                fuelUnit: .gallons,
-                pricePerFuelAmount: 3.59,
-                priceUnit: .dollars,
-                notes: "Test fill-up"
-            ),
-            FillUp(
-                date: Date(),
-                distance: 100,
-                distanceUnit: .miles,
-                fuelAmount: 12.5,
-                fuelUnit: .gallons,
-                pricePerFuelAmount: 3.59,
-                priceUnit: .dollars,
-                notes: "Test fill-up"
-            ),
-            FillUp(
-                date: Date(),
-                distance: 100,
-                distanceUnit: .miles,
-                fuelAmount: 12.5,
-                fuelUnit: .gallons,
-                pricePerFuelAmount: 3.59,
-                priceUnit: .dollars,
-                notes: "Test fill-up"
-            ),
-            FillUp(
-                date: Date(),
-                distance: 100,
-                distanceUnit: .miles,
-                fuelAmount: 12.5,
-                fuelUnit: .gallons,
-                pricePerFuelAmount: 3.59,
-                priceUnit: .dollars,
-                notes: "Test fill-up"
-            ),
-            FillUp(
-                date: Date(),
-                distance: 100,
-                distanceUnit: .miles,
-                fuelAmount: 12.5,
-                fuelUnit: .gallons,
-                pricePerFuelAmount: 3.59,
-                priceUnit: .dollars,
-                notes: "Test fill-up"
-            ),
-            FillUp(
-                date: Date(),
-                distance: 100,
-                distanceUnit: .miles,
-                fuelAmount: 12.5,
-                fuelUnit: .gallons,
-                pricePerFuelAmount: 3.59,
-                priceUnit: .dollars,
-                notes: "Test fill-up"
-            ),
-            FillUp(
-                date: Date(),
-                distance: 100,
-                distanceUnit: .miles,
-                fuelAmount: 12.5,
-                fuelUnit: .gallons,
-                pricePerFuelAmount: 3.59,
-                priceUnit: .dollars,
-                notes: "Test fill-up"
-            ),
-            FillUp(
+
+        for _ in 0..<11 {
+            let fillUp = FillUp(
                 date: Date(),
                 distance: 100,
                 distanceUnit: .miles,
@@ -154,16 +54,14 @@ extension ModelContainer {
                 priceUnit: .dollars,
                 notes: "Test fill-up"
             )
-        ]
-        
-        for fillUp in fillUps {
-            fillUp.vehicle = vehicle
             container.mainContext.insert(fillUp)
+            fillUp.vehicle = vehicle
         }
-        
+
         return container
     }
 }
+#endif
 
 struct HomeTrends: View {
     typealias Metric = VehicleChartsView.Metric
@@ -173,6 +71,7 @@ struct HomeTrends: View {
     private struct Summary: Identifiable {
         let metric: Metric
         let readings: [Double]
+        let overall: Double?
         var id: Metric { metric }
         var name: String { String(metric.rawValue.components(separatedBy: " · ")[0]) }
 
@@ -193,16 +92,50 @@ struct HomeTrends: View {
             guard tenths != 0 else { return 0.formatted(.percent) }
             return (tenths / 1000).formatted(.percent.precision(.fractionLength(0...1)).sign(strategy: .always()))
         }
+    }
 
+    static func overallAverage(for metric: Metric, in fillUps: [FillUp]) -> Double? {
+        switch metric {
+        case .economy:
+            var miles: Decimal = 0
+            var gallons: Decimal = 0
+            for fill in fillUps {
+                guard let d = fill.miles, d > 0, let g = fill.gallons, g > 0 else { continue }
+                miles += d
+                gallons += g
+            }
+            guard gallons > 0 else { return nil }
+            return NSDecimalNumber(decimal: miles / gallons).doubleValue
+        case .price:
+            var spend: Decimal = 0
+            var gallons: Decimal = 0
+            for fill in fillUps {
+                guard let amount = fill.fuelAmount, amount > 0,
+                      let price = fill.pricePerFuelAmount, price > 0,
+                      let g = fill.gallons, g > 0 else { continue }
+                spend += amount * price
+                gallons += g
+            }
+            if gallons > 0 {
+                return NSDecimalNumber(decimal: spend / gallons).doubleValue
+            }
+            let readings = fillUps.compactMap(metric.value(for:))
+            return readings.isEmpty ? nil : readings.reduce(0, +) / Double(readings.count)
+        case .range, .tank, .cost:
+            let readings = fillUps.compactMap(metric.value(for:))
+            return readings.isEmpty ? nil : readings.reduce(0, +) / Double(readings.count)
+        }
     }
 
     var body: some View {
         let summaries = Metric.homeAverages.map { metric in
-            Summary(metric: metric, readings: fillUps.compactMap(metric.value(for:)))
+            Summary(metric: metric,
+                    readings: fillUps.compactMap(metric.value(for:)),
+                    overall: Self.overallAverage(for: metric, in: fillUps))
         }
         VStack(spacing: 0) {
             ForEach(summaries) { summary in
-                if summary.id != .economy { Divider() }
+                if summary.id != summaries.first?.id { Divider() }
                 Button {
                     openChart(summary.metric)
                 } label: {
@@ -218,8 +151,7 @@ struct HomeTrends: View {
                             .accessibilityHidden(true)
                         VStack(alignment: .leading) {
                             Text(summary.name).font(.subheadline)
-                            let count = summary.readings.count
-                            Text(count == 0 ? "—" : summary.format(summary.readings.reduce(0, +) / Double(count)))
+                            Text(summary.overall.map(summary.format) ?? "—")
                                 .font(.title3.bold().monospacedDigit())
                         }
                         Spacer()

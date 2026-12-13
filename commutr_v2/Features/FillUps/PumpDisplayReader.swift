@@ -12,6 +12,8 @@ struct PumpDisplayReading: Equatable, Sendable {
 }
 
 enum PumpDisplayReader {
+    static let sharedCIContext = CIContext()
+
     struct Line {
         let text: String
         let bounds: CGRect
@@ -22,7 +24,7 @@ enum PumpDisplayReader {
 
         var labelPattern: String {
             switch self {
-            case .price: #"\bper\s+gal(?:lons?)?\b|\$\s*/\s*gal(?:lons?)?\b"#
+            case .price: #"\bper\s+gal(?:lons?)?\b|\$?\s*(?:\d+(?:\.\d+)?\s*)?/\s*gal(?:lons?)?\b"#
             case .gallons: #"\bgal(?:lons?)?\b"#
             case .sale: #"\b(?:sale|total|purchase)\b"#
             }
@@ -100,7 +102,7 @@ enum PumpDisplayReader {
     private static func verifyVolume(of baseline: PumpDisplayReading, in image: CIImage,
                                      original: [Line]) throws -> PumpDisplayReading? {
         guard let volume = nearestReadout(for: .gallons, in: original) else { return nil }
-        let passes = try readRow(in: image, around: volume.bounds, context: CIContext())
+        let passes = try readRow(in: image, around: volume.bounds, context: sharedCIContext)
         if let result = agreedAmount(in: passes, decimalPlaces: 3, minimumVotes: 3) {
             return reading(gallons: result, sale: baseline.sale, original: original)
         }
@@ -133,7 +135,7 @@ enum PumpDisplayReader {
               saleAnchor.bounds.midY > volumeAnchor.bounds.midY else { return nil }
 
         // The full-image read provides the row location. Cropped reads can recover a misread segment.
-        let context = CIContext()
+        let context = sharedCIContext
         let gallons: Decimal?
         if let confirmedGallons {
             gallons = confirmedGallons
@@ -157,8 +159,7 @@ enum PumpDisplayReader {
     // Bright seven-segment LCDs have distinct stroke positions even when glare confuses OCR.
     // Decode the decimal and every digit so Vision can independently confirm the volume.
     private static func segmentedVolume(in image: CIImage, bounds: CGRect, context: CIContext) -> Decimal? {
-        let rect = VNImageRectForNormalizedRect(bounds, Int(image.extent.width), Int(image.extent.height))
-            .offsetBy(dx: image.extent.minX, dy: image.extent.minY).intersection(image.extent)
+        let rect = imageRect(bounds, in: image).intersection(image.extent)
         guard !rect.isEmpty, let photo = context.createCGImage(image, from: rect) else { return nil }
         let height = 100, width = Int(100 * rect.width / rect.height)
         guard (70...900).contains(width), let canvas = CGContext(data: nil, width: width, height: height,
@@ -256,7 +257,7 @@ enum PumpDisplayReader {
             pairs = displayPairs(in: try recognize(VNImageRequestHandler(ciImage: inverted)))
         }
         guard pairs.count == 1, let (upper, lower) = pairs.first else { return nil }
-        let context = CIContext()
+        let context = sharedCIContext
         if upper.decimalPlaces == 2, lower.decimalPlaces == 3, let sale = upper.amount, sale > 0,
            let volume = segmentedVolume(in: image, bounds: lower.bounds, context: context), volume > 0 {
             if lower.amount != volume {
@@ -291,8 +292,7 @@ enum PumpDisplayReader {
         }
         let panel = upper.bounds.union(lower.bounds)
         let bounds = panel.insetBy(dx: -0.22 * panel.width, dy: -0.10 * panel.height)
-        let rect = VNImageRectForNormalizedRect(bounds, Int(image.extent.width), Int(image.extent.height))
-            .offsetBy(dx: image.extent.minX, dy: image.extent.minY).intersection(image.extent)
+        let rect = imageRect(bounds, in: image).intersection(image.extent)
         var matchingPasses = 0
         var volume = lower.amount
         for height: CGFloat in [120, 240, 320, 480] {
@@ -328,7 +328,7 @@ enum PumpDisplayReader {
             }
         }
         guard pairs.count == 1, let (sale, volume) = pairs.first else { return nil }
-        let context = CIContext()
+        let context = sharedCIContext
         let volumeRows = try readRow(in: image, around: volume.bounds, context: context)
         // The small unit label may be truncated. Require it beside the same amount in two crops.
         guard let gallons = agreedAmount(in: volumeRows, decimalPlaces: 3, minimumVotes: 3),
@@ -363,7 +363,7 @@ enum PumpDisplayReader {
                 labelSeparation > bounds.height && labelSeparation < 2 * bounds.height
         }
         guard rows.count <= 1 else { return nil }
-        let context = CIContext()
+        let context = sharedCIContext
         let bounds: CGRect
         if let row = rows.first {
             let rect = imageRect(row.bounds, in: image)
@@ -408,14 +408,15 @@ enum PumpDisplayReader {
             }
             return numbers.count == 1 ? numbers.first : nil
         }
-        guard rows.count == 2, rows[0].amount == rows[1].amount, rows[0].bounds.intersects(rows[1].bounds) else { return nil }
+        guard rows.count == 2, let first = rows[0].amount, first == rows[1].amount,
+              rows[0].bounds.intersects(rows[1].bounds) else { return nil }
         let span = rows[0].bounds.union(rows[1].bounds)
         let width = span.width * bounds.width
         return CGRect(x: bounds.minX + span.minX * bounds.width - 0.15 * width, y: bounds.minY,
                       width: 1.3 * width, height: bounds.height).intersection(image.extent)
     }
 
-    private static func imageRect(_ bounds: CGRect, in image: CIImage) -> CGRect {
+    static func imageRect(_ bounds: CGRect, in image: CIImage) -> CGRect {
         VNImageRectForNormalizedRect(bounds, Int(image.extent.width), Int(image.extent.height))
             .offsetBy(dx: image.extent.minX, dy: image.extent.minY)
     }
@@ -507,7 +508,7 @@ enum PumpDisplayReader {
         }
     }
 
-    private static func highContrast(_ image: CIImage) -> CIImage {
+    static func highContrast(_ image: CIImage) -> CIImage {
         image.applyingFilter("CIColorControls", parameters: [kCIInputSaturationKey: 0, kCIInputContrastKey: 1.8])
     }
 
@@ -530,7 +531,10 @@ enum PumpDisplayReader {
     private static func nearestReadout(for field: Field, in lines: [Line], excluding excluded: Line? = nil) -> Line? {
         let labels = lines.filter { Self.field(for: $0) == field }
         guard !labels.isEmpty else { return nil }
-        let inline = labels.compactMap(\.inlineReadout)
+        let inline = labels.compactMap { label -> Line? in
+            if field == .gallons && (label.text.contains("$") || label.text.contains("/")) { return nil }
+            return label.inlineReadout
+        }
         if let first = inline.first {
             return inline.allSatisfy { $0.digits == first.digits } ? first : nil
         }
@@ -594,7 +598,8 @@ private extension PumpDisplayReader.Line {
     }
 
     var decimalPlaces: Int? {
-        numberText.split(separator: ".").dropFirst().first?.count
+        guard !digits.isEmpty else { return nil }
+        return numberText.split(separator: ".").dropFirst().first?.count
     }
 
     var amount: Decimal? {

@@ -44,7 +44,7 @@ struct VehicleBackupView: View {
         }
         .navigationTitle("Back Up & Restore")
         .fileExporter(isPresented: $exporting, document: document, contentType: .commutrBackup,
-                      defaultFilename: "Daily Commutr " + Date.now.ISO8601Format(.iso8601.year().month().day())) { result in
+                      defaultFilename: "Daily Commutr " + Date.now.ISO8601Format(.iso8601(timeZone: .current).year().month().day())) { result in
             switch result {
             case .success: status = "Backup saved. " + exportSummary
             case .failure(let failure): report(failure)
@@ -56,7 +56,6 @@ struct VehicleBackupView: View {
                 let scoped = url.startAccessingSecurityScopedResource()
                 defer { if scoped { url.stopAccessingSecurityScopedResource() } }
                 let backup = try JSONDecoder().decode(VehicleBackup.self, from: Data(contentsOf: url))
-                try backup.validate()
                 preview = try RestorePreview(backup: backup, local: VehicleBackup(context: context))
             } catch { report(error) }
         }
@@ -74,7 +73,8 @@ struct VehicleBackupView: View {
     }
 
     private func report(_ failure: Error) {
-        if (failure as NSError).code != NSUserCancelledError { error = failure.localizedDescription }
+        if let cocoa = failure as? CocoaError, cocoa.code == .userCancelled { return }
+        error = failure.localizedDescription
     }
 
     private func export() {
@@ -140,8 +140,8 @@ private struct BackupReview: View {
             if !preview.rows.allSatisfy({ $0.status == .identical }) {
                 Button("Restore selected (\(selection.count))") {
                     do {
-                        try preview.restore(selection: selection, container: context.container)
-                        finished(selection.count)
+                        let count = try preview.restore(selection: selection, container: context.container)
+                        finished(count)
                     } catch { self.error = error.localizedDescription }
                 }
                 .disabled(selection.isEmpty)

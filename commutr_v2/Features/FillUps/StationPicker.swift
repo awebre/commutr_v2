@@ -94,8 +94,9 @@ final class NearbyStations: ObservableObject {
     }
 
     func find() {
+        search?.cancel()
         state = .loading
-        locator.request { [weak self] result in
+        locator.request(accurate: captureTime != nil) { [weak self] result in
             guard let self else { return }
             switch result {
             case .failure(let error):
@@ -125,8 +126,9 @@ final class NearbyStations: ObservableObject {
             let request = MKLocalPointsOfInterestRequest(center: origin.coordinate, radius: radius)
             request.pointOfInterestFilter = MKPointOfInterestFilter(including: [.gasStation])
             do {
-                let response = try await MKLocalSearch(request: request).start()
+                let response = try await MapSearch.run(request)
                 guard !Task.isCancelled else { return }
+                var seen = Set<String>()
                 let matches = response.mapItems.compactMap { item -> Match? in
                     guard let name = item.name, let location = item.placemark.location else { return nil }
                     let address = [item.placemark.subThoroughfare, item.placemark.thoroughfare]
@@ -140,12 +142,36 @@ final class NearbyStations: ObservableObject {
                     }
                     let station = GasStation(id: id, name: name, address: address.isEmpty ? item.placemark.locality ?? "" : address)
                     return Match(station: station, distance: location.distance(from: origin))
-                }.sorted { $0.distance < $1.distance }
+                }
+                .sorted { $0.distance < $1.distance }
+                .filter { seen.insert($0.station.id).inserted }
                 state = matches.isEmpty ? .message("No gas stations found nearby.") : .results(matches)
             } catch {
                 guard !Task.isCancelled else { return }
-                state = .message("Couldn’t load nearby stations. Check your connection and try again.")
+                state = .message((error as? MKError)?.code == .placemarkNotFound
+                    ? "No gas stations found nearby."
+                    : "Couldn’t load nearby stations. Check your connection and try again.")
             }
+        }
+    }
+}
+
+enum MapSearch {
+    static func run(_ request: MKLocalSearch.Request) async throws -> MKLocalSearch.Response {
+        let search = MKLocalSearch(request: request)
+        return try await withTaskCancellationHandler {
+            try await search.start()
+        } onCancel: {
+            search.cancel()
+        }
+    }
+
+    static func run(_ request: MKLocalPointsOfInterestRequest) async throws -> MKLocalSearch.Response {
+        let search = MKLocalSearch(request: request)
+        return try await withTaskCancellationHandler {
+            try await search.start()
+        } onCancel: {
+            search.cancel()
         }
     }
 }
@@ -178,7 +204,8 @@ final class PlaceLocation: NSObject, ObservableObject, @preconcurrency CLLocatio
         [.authorizedAlways, .authorizedWhenInUse].contains(manager.authorizationStatus)
     }
 
-    func request(_ completion: @escaping (Result<CLLocation, Failure>) -> Void) {
+    func request(accurate: Bool = false, _ completion: @escaping (Result<CLLocation, Failure>) -> Void) {
+        manager.desiredAccuracy = accurate ? kCLLocationAccuracyNearestTenMeters : kCLLocationAccuracyHundredMeters
         self.completion = completion
         switch manager.authorizationStatus {
         case .notDetermined:

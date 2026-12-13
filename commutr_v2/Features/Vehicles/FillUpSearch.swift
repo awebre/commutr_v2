@@ -20,7 +20,7 @@ struct IndexedFillUp: Equatable {
     init?(_ fill: FillUp) {
         guard let id = fill.backupID, let car = fill.vehicle else { return nil }
         self.id = id
-        vehicle = car.getName().trimmingCharacters(in: .whitespaces)
+        vehicle = car.getName()
         date = fill.date
         station = fill.linkedStation?.name
         address = fill.linkedStation?.address
@@ -30,7 +30,7 @@ struct IndexedFillUp: Equatable {
         volumeUnit = fill.fuelUnit == .liters ? "L" : "US gal"
         price = fill.pricePerFuelAmount
         total = amount != nil && price != nil ? fill.total : nil
-        mpg = distance != nil && (amount ?? 0) > 0 ? fill.fuelEconomy : nil
+        mpg = (distance ?? 0) > 0 && (amount ?? 0) > 0 ? fill.fuelEconomy : nil
     }
 
     var title: String { "\(vehicle) fuel fill-up" }
@@ -128,7 +128,7 @@ struct FillUpRecordQuery: EntityStringQuery {
         return records.filter { record in
             let summary = record.summary
             if input.last?.isNumber != true, summary.localizedStandardContains(input) { return true }
-            let searchable = " " + words(summary) + " "
+            let searchable = " " + words(summary) + " gas gasoline "
             return !phrases.isEmpty && phrases.allSatisfy { searchable.contains(" " + $0 + " ") }
         }
     }
@@ -152,18 +152,27 @@ struct OpenFillUpRecordIntent: OpenIntent, URLRepresentableIntent {
 }
 
 @available(iOS 18.4, *)
-@MainActor final class FillUpIndex {
-    static let shared = FillUpIndex(index: .default(), defaults: .standard)
-    private static let key = "indexedFillUpRecordIDs"
+@MainActor final class EntitySpotlightIndex<Record: Equatable, Entity: IndexedEntity> where Entity.ID == UUID {
     private let index: CSSearchableIndex
     private let defaults: UserDefaults
-    private var indexed: [UUID: IndexedFillUp] = [:]
+    private let key: String
+    private let fetch: (ModelContext) throws -> [Record]
+    private let recordID: (Record) -> UUID
+    private let makeEntity: (Record) -> Entity
+    private var indexed: [UUID: Record] = [:]
     private var tail: Task<Void, Error>?
     private var revision = 0
 
-    init(index: CSSearchableIndex, defaults: UserDefaults) {
+    init(index: CSSearchableIndex, defaults: UserDefaults, key: String,
+         fetch: @escaping (ModelContext) throws -> [Record],
+         id: @escaping (Record) -> UUID,
+         entity: @escaping (Record) -> Entity) {
         self.index = index
         self.defaults = defaults
+        self.key = key
+        self.fetch = fetch
+        self.recordID = id
+        self.makeEntity = entity
     }
 
     // Serialize Spotlight mutations. Fetch committed records when each job starts so
@@ -174,19 +183,22 @@ struct OpenFillUpRecordIntent: OpenIntent, URLRepresentableIntent {
         let current = revision
         let task = Task {
             _ = await previous?.result
-            let records = try FillUpRecordQuery.records(in: ModelContext(container))
-            let snapshot = Dictionary(records.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            let records = try fetch(ModelContext(container))
+            let snapshot = Dictionary(records.map { (recordID($0), $0) }, uniquingKeysWith: { first, _ in first })
             let ids = Set(snapshot.keys)
-            let known = Set((defaults.stringArray(forKey: Self.key) ?? []).compactMap(UUID.init(uuidString:)))
+            let known = Set((defaults.stringArray(forKey: key) ?? []).compactMap(UUID.init(uuidString:)))
             let removed = known.union(requested).subtracting(ids)
-            let changed = snapshot.values.filter { forceAll || requested.contains($0.id) || indexed[$0.id] != $0 }
+            let changed = snapshot.values.filter { record in
+                let id = recordID(record)
+                return forceAll || requested.contains(id) || indexed[id] != record
+            }
             guard !changed.isEmpty || !removed.isEmpty else { return }
             // Include attempted writes so retries after a crash can remove stale records.
-            defaults.set(known.union(ids).map(\.uuidString), forKey: Self.key)
+            defaults.set(known.union(ids).map(\.uuidString), forKey: key)
             do {
-                if !removed.isEmpty { try await index.deleteAppEntities(identifiedBy: Array(removed), ofType: FillUpRecordEntity.self) }
-                if !changed.isEmpty { try await index.indexAppEntities(changed.map(FillUpRecordEntity.init)) }
-                defaults.set(ids.map(\.uuidString), forKey: Self.key)
+                if !removed.isEmpty { try await index.deleteAppEntities(identifiedBy: Array(removed), ofType: Entity.self) }
+                if !changed.isEmpty { try await index.indexAppEntities(changed.map(makeEntity)) }
+                defaults.set(ids.map(\.uuidString), forKey: key)
                 indexed = snapshot
             } catch {
                 indexed.removeAll()
@@ -196,6 +208,27 @@ struct OpenFillUpRecordIntent: OpenIntent, URLRepresentableIntent {
         tail = task
         defer { if revision == current { tail = nil } }
         try await task.value
+    }
+}
+
+@available(iOS 18.4, *)
+@MainActor final class FillUpIndex {
+    static let shared = FillUpIndex(index: .default(), defaults: .standard)
+    private let writer: EntitySpotlightIndex<IndexedFillUp, FillUpRecordEntity>
+
+    init(index: CSSearchableIndex, defaults: UserDefaults) {
+        writer = EntitySpotlightIndex(
+            index: index,
+            defaults: defaults,
+            key: "indexedFillUpRecordIDs",
+            fetch: FillUpRecordQuery.records(in:),
+            id: \.id,
+            entity: FillUpRecordEntity.init
+        )
+    }
+
+    func refresh(in container: ModelContainer, forceAll: Bool = false, requested: Set<UUID> = []) async throws {
+        try await writer.refresh(in: container, forceAll: forceAll, requested: requested)
     }
 }
 

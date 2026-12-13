@@ -16,14 +16,15 @@ import CoreData
 
 @main
 struct commutr_v2App: App {
+    #if DEBUG
+    private static let isInMemoryStore = ProcessInfo.processInfo.arguments.contains("-inMemoryStore")
+    #else
+    private static let isInMemoryStore = false
+    #endif
+
     static let sharedModelContainer: ModelContainer = {
         let schema = Schema(versionedSchema: CurrentVehicleSchema.self)
-        #if DEBUG
-        let inMemory = ProcessInfo.processInfo.arguments.contains("-inMemoryStore")
-        #else
-        let inMemory = false
-        #endif
-        let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: inMemory)
+        let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: isInMemoryStore)
 
         do {
             return try ModelContainer(for: schema, migrationPlan: StationMigration.self, configurations: [modelConfiguration])
@@ -54,7 +55,7 @@ struct commutr_v2App: App {
     private var dashboard: some View {
         VehicleNavigationView()
             .background {
-                if #available(iOS 18.4, *), !ProcessInfo.processInfo.arguments.contains("-inMemoryStore") {
+                if #available(iOS 18.4, *), !Self.isInMemoryStore {
                     ServiceIndexObserver()
                     FillUpIndexObserver()
                 }
@@ -112,6 +113,20 @@ private enum DevelopmentSchema {
 private struct VehicleNavigationView: View {
     private enum Destination { case home, charts, vehicles, add }
 
+    private enum ActiveSheet: Identifiable {
+        case fill(FillUp)
+        case service(VehicleEvent, Vehicle)
+        case add(Vehicle)
+
+        var id: String {
+            switch self {
+            case .fill(let fill): "fill-\(fill.viewID)"
+            case .service(let event, _): "service-\(event.eventID)"
+            case .add(let vehicle): "add-\(ObjectIdentifier(vehicle))"
+            }
+        }
+    }
+
     @Query(filter: #Predicate<Vehicle> { $0.archivedAt == nil })
     private var vehicles: [Vehicle]
     @AppStorage("currentVehicleID") private var savedID = Data()
@@ -119,16 +134,13 @@ private struct VehicleNavigationView: View {
     @State private var chartTarget: VehicleChartsView.Metric?
     @State private var destination = Destination.home
     @Environment(\.modelContext) private var context
-    @State private var openedFill: FillUp?
-    @State private var openedService: VehicleEvent?
-    @State private var addingFor: Vehicle?
+    @State private var activeSheet: ActiveSheet?
     @State private var chooseReplacement = false
 
     @AppStorage(FillUpDraft.key) private var draftData = Data()
 
     private var resumableDrafts: [(FillUpDraft, Vehicle)] {
-        let drafts = (try? JSONDecoder().decode([FillUpDraft].self, from: draftData)) ?? []
-        return drafts.compactMap { draft in
+        FillUpDraft.decode(from: draftData).compactMap { draft in
             vehicles.first { $0.id == draft.vehicleID }.map { (draft, $0) }
         }
     }
@@ -143,14 +155,13 @@ private struct VehicleNavigationView: View {
     }
 
     private var current: Vehicle? {
-        let id = try? JSONDecoder().decode(Vehicle.ID.self, from: savedID)
-        return vehicles.first { $0.id == id } ?? vehicles.first { $0.isPrimary == true } ?? vehicles.first
+        Vehicle.current(in: vehicles, savedIDData: savedID)
     }
 
     private var selection: Binding<Destination> {
         Binding(get: { vehicles.isEmpty ? .vehicles : destination }, set: { next in
             if next == .add {
-                addingFor = current
+                if let current { activeSheet = .add(current) }
             } else {
                 destination = next
             }
@@ -206,49 +217,48 @@ private struct VehicleNavigationView: View {
                 showService(id)
                 return
             }
-            guard url.host == "log-fill-up", addingFor == nil else { return }
+            guard url.host == "log-fill-up" else { return }
+            if case .add = activeSheet { return }
             let key = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "vehicle" }?.value
             let id = key.flatMap { Data(base64Encoded: $0) }.flatMap { try? JSONDecoder().decode(Vehicle.ID.self, from: $0) }
             let shown = resumableDrafts.first { $0.1.id == id }?.1
             if let vehicle = shown ?? resumableDrafts.first?.1 ?? current {
                 select(vehicle)
                 destination = .home
-                addingFor = vehicle
+                activeSheet = .add(vehicle)
             } else {
                 destination = .vehicles
             }
         }
-        .sheet(item: $openedFill) { fill in
+        .sheet(item: $activeSheet) { sheet in
             NavigationStack {
-                FillUpRecordDetail(fill: fill)
-                    .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { openedFill = nil } } }
-            }
-        }
-        .sheet(item: $openedService) { event in
-            if let vehicle = event.vehicle, event.serviceVisit != nil {
-                NavigationStack {
+                switch sheet {
+                case .fill(let fill):
+                    FillUpRecordDetail(fill: fill)
+                        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { activeSheet = nil } } }
+                case .service(let event, let vehicle):
                     ServiceVisitDetail(vehicle: vehicle, event: event)
-                        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { openedService = nil } } }
+                        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { activeSheet = nil } } }
+                case .add(let vehicle):
+                    FillUpFormView(mode: .add(vehicle), onClose: { activeSheet = nil })
                 }
-            }
-        }
-        .sheet(item: $addingFor) { vehicle in
-            NavigationStack {
-                FillUpFormView(mode: .add(vehicle), onClose: { addingFor = nil })
             }
         }
     }
 
     private func showFill(_ id: UUID) {
+        if case .add = activeSheet { return }
         let query = FetchDescriptor<FillUp>(predicate: #Predicate { $0.backupID == id })
         guard let fill = try? context.fetch(query).first, fill.vehicle != nil else { return }
-        openedFill = fill
+        activeSheet = .fill(fill)
     }
 
     private func showService(_ id: UUID) {
+        if case .add = activeSheet { return }
         let query = FetchDescriptor<VehicleEvent>(predicate: #Predicate { $0.eventID == id })
-        guard let event = try? context.fetch(query).first, event.serviceVisit != nil else { return }
-        openedService = event
+        guard let event = try? context.fetch(query).first,
+              let vehicle = event.vehicle, event.serviceVisit != nil else { return }
+        activeSheet = .service(event, vehicle)
     }
 
     private var management: some View {
@@ -285,7 +295,7 @@ private struct VehicleNavigationView: View {
                         if page == .home {
                             let draft = resumableDrafts.first { $0.1.id == vehicle.id }?.0
                             VehicleDetailView(vehicle: vehicle, draftRow: draft.map { draft in
-                                HomeDraftRow(draft: draft) { addingFor = vehicle }
+                                HomeDraftRow(draft: draft) { activeSheet = .add(vehicle) }
                             }) { metric in
                                 chartsOpenedFromHome = true
                                 chartTarget = metric
@@ -339,7 +349,7 @@ private struct VehicleNavigationView: View {
                         if #available(iOS 27, *) {
                             EmptyView()
                         } else if #available(iOS 26, *) {
-                            Button("Add Fill Up", systemImage: "plus") { addingFor = vehicle }
+                            Button("Add Fill Up", systemImage: "plus") { activeSheet = .add(vehicle) }
                                 .buttonStyle(.glassProminent)
                         }
                     }

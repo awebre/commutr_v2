@@ -13,7 +13,7 @@ struct QuestionVehicleEntity: AppEntity {
     init?(_ vehicle: Vehicle) {
         guard let key = vehicle.backupID else { return nil }
         id = key
-        name = vehicle.getName().trimmingCharacters(in: .whitespaces)
+        name = vehicle.getName()
     }
 }
 
@@ -23,9 +23,7 @@ struct QuestionVehicleQuery: EntityStringQuery {
     }
 
     @MainActor static func current(in cars: [Vehicle]) -> Vehicle? {
-        let active = cars.filter { $0.archivedAt == nil }
-        let saved = UserDefaults.standard.data(forKey: "currentVehicleID").flatMap { try? JSONDecoder().decode(Vehicle.ID.self, from: $0) }
-        return active.first { $0.id == saved } ?? active.first { $0.isPrimary == true } ?? active.first
+        Vehicle.current(in: cars)
     }
 
     @MainActor func entities(for identifiers: [UUID]) async throws -> [QuestionVehicleEntity] {
@@ -60,7 +58,12 @@ struct AskVehicleIntent: AppIntent {
         } else {
             selected = QuestionVehicleQuery.current(in: cars)
         }
-        let result = try await VehicleQuestions.ask(question, garage: cars, selection: selected.map { [$0] } ?? [])
+        let result: VehicleAnswer
+        do {
+            result = try await VehicleQuestions.ask(question, garage: cars, selection: selected.map { [$0] } ?? [])
+        } catch {
+            result = VehicleAnswer(text: "Apple Intelligence couldn’t finish this question. Try again.")
+        }
         let reply = [result.scopeLabel, result.text].filter { !$0.isEmpty }.joined(separator: ". ")
         return .result(value: reply, dialog: "\(reply)")
     }
@@ -89,7 +92,7 @@ struct MonthlyFuelSpendingIntent: AppIntent {
         let reply: String
         if let car = QuestionVehicleQuery.current(in: cars) {
             let answer = VehicleQuestions.monthlyFuelSpending(month.rawValue, about: car)
-            reply = car.getName().trimmingCharacters(in: .whitespaces) + ". " + answer.text
+            reply = [car.getName(), answer.text].filter { !$0.isEmpty }.joined(separator: ". ")
         } else {
             reply = "Choose a saved vehicle first."
         }
@@ -143,12 +146,16 @@ struct ServiceRecordEntity: IndexedEntity, URLRepresentableEntity {
 
 @available(iOS 18.4, *)
 struct ServiceRecordQuery: EntityStringQuery {
+    @MainActor static func facts(in context: ModelContext) throws -> [ServiceFact] {
+        try context.fetch(FetchDescriptor<VehicleEvent>()).compactMap(ServiceFact.init)
+    }
+
     @MainActor static func records() throws -> [ServiceRecordEntity] {
-        try commutr_v2App.sharedModelContainer.mainContext.fetch(FetchDescriptor<VehicleEvent>())
-            .compactMap(ServiceFact.init).map(ServiceRecordEntity.init)
+        try facts(in: commutr_v2App.sharedModelContainer.mainContext).map(ServiceRecordEntity.init)
     }
     @MainActor func entities(for identifiers: [UUID]) async throws -> [ServiceRecordEntity] {
-        try Self.records().filter { identifiers.contains($0.id) }
+        let ids = Set(identifiers)
+        return try Self.records().filter { ids.contains($0.id) }
     }
     @MainActor func entities(matching string: String) async throws -> [ServiceRecordEntity] {
         try Self.records().filter { [$0.vehicle, $0.title, $0.summary].contains { $0.localizedStandardContains(string) } }
@@ -157,14 +164,11 @@ struct ServiceRecordQuery: EntityStringQuery {
 
 @available(iOS 27.0, *)
 extension ServiceRecordQuery: IndexedEntityQuery {
-    func reindexAllEntities(indexDescription: CSSearchableIndexDescription) async throws {
-        try await CSSearchableIndex.default().indexAppEntities(Self.records())
+    @MainActor func reindexAllEntities(indexDescription: CSSearchableIndexDescription) async throws {
+        try await ServiceIndex.shared.refresh(in: commutr_v2App.sharedModelContainer, forceAll: true)
     }
-    func reindexEntities(for identifiers: [UUID], indexDescription: CSSearchableIndexDescription) async throws {
-        let records = try await entities(for: identifiers)
-        let index = CSSearchableIndex.default()
-        try await index.indexAppEntities(records)
-        try await index.deleteAppEntities(identifiedBy: identifiers.filter { id in !records.contains { $0.id == id } }, ofType: ServiceRecordEntity.self)
+    @MainActor func reindexEntities(for identifiers: [UUID], indexDescription: CSSearchableIndexDescription) async throws {
+        try await ServiceIndex.shared.refresh(in: commutr_v2App.sharedModelContainer, requested: Set(identifiers))
     }
 }
 
@@ -175,47 +179,42 @@ struct OpenServiceRecordIntent: OpenIntent, URLRepresentableIntent {
 }
 
 @available(iOS 18.4, *)
-@MainActor
-private final class ServiceIndexWriter {
-    static let shared = ServiceIndexWriter()
-    private var pending: [ServiceFact]?
-    private var running = false
-    private let key = "indexedServiceRecordIDs"
+@MainActor final class ServiceIndex {
+    static let shared = ServiceIndex(index: .default(), defaults: .standard)
+    private let writer: EntitySpotlightIndex<ServiceFact, ServiceRecordEntity>
 
-    func update(_ facts: [ServiceFact]) async {
-        pending = facts
-        guard !running else { return }
-        running = true
-        defer { running = false }
-        let index = CSSearchableIndex.default()
-        while let snapshot = pending {
-            pending = nil
-            let ids = Set(snapshot.map { $0.id.uuidString })
-            let old = Set(UserDefaults.standard.stringArray(forKey: key) ?? [])
-            do {
-                // Remember in-flight additions so interrupted writes can be reconciled on launch.
-                UserDefaults.standard.set(Array(old.union(ids)), forKey: key)
-                let removed = old.subtracting(ids).compactMap(UUID.init(uuidString:))
-                if !removed.isEmpty { try await index.deleteAppEntities(identifiedBy: removed, ofType: ServiceRecordEntity.self) }
-                if !snapshot.isEmpty { try await index.indexAppEntities(snapshot.map(ServiceRecordEntity.init)) }
-                UserDefaults.standard.set(Array(ids), forKey: key)
-            } catch { NSLog("Service indexing failed: %@", error.localizedDescription) }
-        }
+    init(index: CSSearchableIndex, defaults: UserDefaults) {
+        writer = EntitySpotlightIndex(
+            index: index,
+            defaults: defaults,
+            key: "indexedServiceRecordIDs",
+            fetch: ServiceRecordQuery.facts(in:),
+            id: \.id,
+            entity: ServiceRecordEntity.init
+        )
+    }
+
+    func refresh(in container: ModelContainer, forceAll: Bool = false, requested: Set<UUID> = []) async throws {
+        try await writer.refresh(in: container, forceAll: forceAll, requested: requested)
     }
 }
 
 @available(iOS 18.4, *)
 struct ServiceIndexObserver: View {
     @Query(sort: \VehicleEvent.eventID) private var events: [VehicleEvent]
+    @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var phase
     var body: some View {
-        let facts = events.compactMap(ServiceFact.init)
         Color.clear.frame(width: 0, height: 0)
-            .onChange(of: facts, initial: true) { _, value in
-                Task { await ServiceIndexWriter.shared.update(value) }
-            }
-            .onChange(of: phase) { _, value in
-                if value == .active { Task { await ServiceIndexWriter.shared.update(facts) } }
-            }
+            .onChange(of: events.compactMap(ServiceFact.init), initial: true) { _, _ in refresh() }
+            .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave, object: context)) { _ in refresh() }
+            .onChange(of: phase) { _, value in if value == .active { refresh() } }
+    }
+
+    private func refresh() {
+        Task {
+            do { try await ServiceIndex.shared.refresh(in: context.container) }
+            catch { NSLog("Service indexing failed: %@", error.localizedDescription) }
+        }
     }
 }

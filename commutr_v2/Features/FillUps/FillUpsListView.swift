@@ -34,62 +34,12 @@ struct FillUpsListView: View {
     }
 
     var body: some View {
-        GeometryReader { viewport in
-            list(availableHeight: viewport.size.height)
-        }
-    }
-
-    private func historyLimit(availableHeight: CGFloat) -> Int {
-        let draftSlots = draftRow == nil ? 0 : 1
-        let stationRows = fillUps.prefix(3 - draftSlots).filter { $0.linkedStation != nil }.count
-        let fitsThree = availableHeight >= threeRowHeight + CGFloat(stationRows) * stationLineHeight
-        return (fitsThree ? 3 : 2) - draftSlots
-    }
-
-    private func list(availableHeight: CGFloat) -> some View {
-        ScrollViewReader { proxy in
-            let grouped = Dictionary(grouping: fillUps) { fill in
-                Calendar.current.dateInterval(of: .month, for: fill.date ?? .now)!.start
-            }
-            let months = grouped.keys.sorted(by: >)
-            List {
-                if fullHistory {
-                    ForEach(months, id: \.self) { month in
-                        Section {
-                            rows(grouped[month] ?? [])
-                        } header: { Text(month, format: .dateTime.month(.wide).year()).id(month) }
-                    }
-                } else {
-                    Section {
-                        HomeTrends(fillUps: Array(fillUps.reversed()), openChart: openChart)
-                    } header: {
-                        HStack { Text("Overall averages"); Spacer(); Text("Trends") }
-                    }
-                    Section {
-                        draftRow
-                        rows(Array(fillUps.prefix(historyLimit(availableHeight: availableHeight))))
-                        if fillUps.isEmpty { Text("No fill-ups yet").foregroundStyle(.secondary) }
-                    } header: {
-                        HStack {
-                            Text("Fill-up history")
-                            Spacer()
-                            if !fillUps.isEmpty {
-                                NavigationLink("See all") {
-                                    VehicleFillUpsCardView(fullHistory: true, vehicle: vehicle)
-                                        .navigationTitle("Fill-up history")
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            .toolbar {
-                if fullHistory && months.count > 1 {
-                    Menu("Jump to month", systemImage: "calendar") {
-                        ForEach(months, id: \.self) { month in
-                            Button(month.formatted(.dateTime.month(.wide).year())) { proxy.scrollTo(month, anchor: .top) }
-                        }
-                    }
+        Group {
+            if fullHistory {
+                fullHistoryList
+            } else {
+                GeometryReader { viewport in
+                    summaryList(availableHeight: viewport.size.height)
                 }
             }
         }
@@ -110,6 +60,68 @@ struct FillUpsListView: View {
         }
     }
 
+    private func historyLimit(availableHeight: CGFloat) -> Int {
+        let draftSlots = draftRow == nil ? 0 : 1
+        let stationRows = fillUps.prefix(3 - draftSlots).filter { $0.linkedStation != nil }.count
+        let fitsThree = availableHeight >= threeRowHeight + CGFloat(stationRows) * stationLineHeight
+        return (fitsThree ? 3 : 2) - draftSlots
+    }
+
+    private func monthStart(for date: Date) -> Date {
+        Calendar.current.dateInterval(of: .month, for: date)?.start ?? Calendar.current.startOfDay(for: date)
+    }
+
+    private var fullHistoryList: some View {
+        ScrollViewReader { proxy in
+            let grouped = Dictionary(grouping: fillUps) { fill in
+                monthStart(for: fill.date ?? .now)
+            }
+            let months = grouped.keys.sorted(by: >)
+            List {
+                ForEach(months, id: \.self) { month in
+                    Section {
+                        rows(grouped[month] ?? [])
+                    } header: { Text(month, format: .dateTime.month(.wide).year()).id(month) }
+                }
+            }
+            .toolbar {
+                if months.count > 1 {
+                    Menu("Jump to month", systemImage: "calendar") {
+                        ForEach(months, id: \.self) { month in
+                            Button(month.formatted(.dateTime.month(.wide).year())) { proxy.scrollTo(month, anchor: .top) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func summaryList(availableHeight: CGFloat) -> some View {
+        List {
+            Section {
+                HomeTrends(fillUps: Array(fillUps.reversed()), openChart: openChart)
+            } header: {
+                HStack { Text("Overall averages"); Spacer(); Text("Trends") }
+            }
+            Section {
+                draftRow
+                rows(Array(fillUps.prefix(historyLimit(availableHeight: availableHeight))))
+                if fillUps.isEmpty { Text("No fill-ups yet").foregroundStyle(.secondary) }
+            } header: {
+                HStack {
+                    Text("Fill-up history")
+                    Spacer()
+                    if !fillUps.isEmpty {
+                        NavigationLink("See all") {
+                            VehicleFillUpsCardView(fullHistory: true, vehicle: vehicle)
+                                .navigationTitle("Fill-up history")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     private func rows(_ entries: [FillUp]) -> some View {
         ForEach(entries, id: \.viewID) { fillUp in
             VStack {
@@ -119,18 +131,16 @@ struct FillUpsListView: View {
                             .font(.title3)
                         Spacer()
                     }
-                    Text("\(String(describing: fillUp.fuelEconomy)) MPG")
+                    Text("\(fillUp.fuelEconomy.formatted()) MPG")
                         .font(.title3)
                         .accessibilityIdentifier("fill-up-mpg-" + (fillUp.backupID?.uuidString ?? ""))
                 }.padding(.bottom, 5)
                 HStack {
                     if let distance = fillUp.distance,
                        let distanceUnit = fillUp.distanceUnit {
-                        Text("\(String(describing: distance)) \(distanceUnit == .miles ? "mi" : "km")")
+                        Text("\(distance.formatted()) \(distanceUnit == .miles ? "mi" : "km")")
                             .font(.subheadline)
                         Spacer()
-                    } else {
-                        EmptyView()
                     }
 
                     Text(fillUp.total, format: .currency(code: "USD"))

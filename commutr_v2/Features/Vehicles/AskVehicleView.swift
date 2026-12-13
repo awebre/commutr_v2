@@ -22,7 +22,8 @@ struct AskVehicleView: View {
     }
 
     private var scopeTitle: String {
-        if selection.count == 1 { return selection[0].getName().trimmingCharacters(in: .whitespaces) }
+        if selection.isEmpty { return vehicle.getName() }
+        if selection.count == 1 { return selection[0].getName() }
         return Set(selection.map(\.id)) == Set(active.map(\.id)) ? "All active vehicles" : "\(selection.count) vehicles"
     }
     @State private var draft = ""
@@ -90,11 +91,11 @@ struct AskVehicleView: View {
             ToolbarItem(placement: .principal) {
                 VStack(spacing: 1) {
                     Text("Ask Daily Commutr").font(.headline)
-                    if garage.count > 1 {
+                    if active.count > 1 {
                         Menu {
                             Button("All active vehicles") { selectedIDs = active.map(\.id) }
                             ForEach(active) { car in
-                                Button(car.getName().trimmingCharacters(in: .whitespaces)) { selectedIDs = [car.id] }
+                                Button(car.getName()) { selectedIDs = [car.id] }
                             }
                         } label: {
                             HStack(spacing: 3) {
@@ -191,7 +192,7 @@ struct FillUpRecordDetail: View {
 
     var body: some View {
         List {
-            if let car = fill.vehicle { LabeledContent("Vehicle", value: car.getName().trimmingCharacters(in: .whitespaces)) }
+            if let car = fill.vehicle { LabeledContent("Vehicle", value: car.getName()) }
             if let date = fill.date { LabeledContent("Date", value: date.formatted(date: .abbreviated, time: .omitted)) }
             if let station = fill.linkedStation { LabeledContent("Station", value: station.name) }
             if let distance = fill.distance { LabeledContent("Distance", value: "\(distance.formatted()) \(fill.distanceUnit == .kilometers ? "km" : "mi")") }

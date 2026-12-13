@@ -26,7 +26,7 @@ struct ServiceFact: Hashable {
         guard let visit = event.serviceVisit, let car = event.vehicle,
               VehicleEvent.date(for: event.day) != nil else { return nil }
         id = event.eventID
-        vehicle = car.getName().trimmingCharacters(in: .whitespaces)
+        vehicle = car.getName()
         day = event.day
         title = event.label
         shop = visit.shop
@@ -125,12 +125,10 @@ enum VehicleQuestions {
             return VehicleAnswer(text: "Apple Intelligence is unavailable on this device. Check Apple Intelligence in Settings and try again.")
         }
         try Task.checkCancellation()
-        let businesses = Set(vehicles.flatMap { ($0.fillUps ?? []).compactMap { $0.linkedStation?.name } + ($0.events ?? []).compactMap { $0.serviceVisit?.shop } })
-        let named = businesses.filter { !$0.isEmpty && text.range(of: #"\b"# + NSRegularExpression.escapedPattern(for: $0) + #"\b"#,
-                                                                  options: [.caseInsensitive, .regularExpression]) != nil }
+        let named = matchedBusinesses(in: text, from: vehicles)
         if named.count > 1 { return answer(.init(lookup: .clarify), about: vehicle) }
         if let place = named.first { plan.place = place }
-        if plan.lookup == .visitTotal && plan.topic.isEmpty {
+        if plan.lookup == .visitTotal && plan.topic.isEmpty && !plan.previousVisit {
             // An invoice can be identified by its work even when its date or shop is absent.
             let queried = itemWords(text)
             let items = vehicles.flatMap { $0.events ?? [] }.flatMap { $0.serviceVisit?.items ?? [] }
@@ -142,8 +140,36 @@ enum VehicleQuestions {
         }
         var result = answer(plan, vehicles: vehicles, previous: previous)
         result.vehicleIDs = vehicles.map(\.id)
-        result.scopeLabel = vehicles.map { $0.getName().trimmingCharacters(in: .whitespaces) }.joined(separator: ", ")
+        result.scopeLabel = vehicles.map { $0.getName() }.joined(separator: ", ")
         return result
+    }
+
+    static func matchedBusinesses(in text: String, from vehicles: [Vehicle]) -> [String] {
+        var uniqueByLower: [String: String] = [:]
+        for car in vehicles {
+            for name in (car.fillUps ?? []).compactMap({ $0.linkedStation?.name }) + (car.events ?? []).compactMap({ $0.serviceVisit?.shop }) {
+                let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !trimmed.isEmpty else { continue }
+                let key = trimmed.lowercased()
+                if uniqueByLower[key] == nil { uniqueByLower[key] = trimmed }
+            }
+        }
+        var matches: [(name: String, range: Range<String.Index>)] = []
+        for business in uniqueByLower.values {
+            let pattern = #"(?<![\p{L}\d])"# + NSRegularExpression.escapedPattern(for: business) + #"(?![\p{L}\d])"#
+            if let range = text.range(of: pattern, options: [.caseInsensitive, .regularExpression]) {
+                matches.append((business, range))
+            }
+        }
+        // Prefer the more specific name when one business name is contained inside another (e.g. "Costco" vs "Costco Gas").
+        let maximal = matches.filter { candidate in
+            !matches.contains { other in
+                other.name != candidate.name &&
+                other.range.lowerBound <= candidate.range.lowerBound &&
+                other.range.upperBound >= candidate.range.upperBound
+            }
+        }
+        return maximal.map(\.name)
     }
 
     @MainActor
@@ -175,28 +201,40 @@ enum VehicleQuestions {
         let request = "Selected vehicle: \(vehicleName). Today (YYYYMMDD): \(VehicleEvent.day(for: today)). Prior visit available: \(hasPrevious).\nQuestion: \(text.prefix(1000))"
         let parsed = try await session.respond(to: request, generating: ClassifiedVehicleQuestion.self,
                                                options: GenerationOptions(samplingMode: .greedy)).content
-        let phrase = parsed.calendarPhrase.trimmingCharacters(in: .whitespacesAndNewlines)
-        let dated = !phrase.isEmpty && text.localizedStandardContains(phrase) && mentionsCalendar(phrase)
         let questionWithoutVehicleName = text.replacingOccurrences(of: vehicleName.trimmingCharacters(in: .whitespaces), with: "", options: .caseInsensitive)
-        let period: ClosedRange<Int>
         let rolling = rollingInterval.firstMatch(in: questionWithoutVehicleName, range: NSRange(questionWithoutVehicleName.startIndex..., in: questionWithoutVehicleName))
-        if let rolling {
-            guard let window = rollingPeriod(in: questionWithoutVehicleName, match: rolling, today: today) else {
-                return VehicleQuestionPlan(lookup: .unresolvedDates)
-            }
-            period = window
-        } else if let relative = explicitPeriod(in: questionWithoutVehicleName, today: today) ?? relativePeriod(in: questionWithoutVehicleName, today: today) ?? namedMonth(in: questionWithoutVehicleName, today: today) {
-            period = relative
-        } else if dated, parsed.startDay != 0 || parsed.endDay != 0 {
-            let start = parsed.startDay
-            let end = parsed.endDay == 0 ? Int.max : parsed.endDay
-            guard start <= end else { return VehicleQuestionPlan(lookup: .unresolvedDates) }
-            period = start...end
-        } else if mentionsCalendar(questionWithoutVehicleName) {
+        guard let period = resolvePeriod(in: text, withoutVehicle: questionWithoutVehicleName, rolling: rolling,
+                                         calendarPhrase: parsed.calendarPhrase, startDay: parsed.startDay, endDay: parsed.endDay, today: today) else {
             return VehicleQuestionPlan(lookup: .unresolvedDates)
-        } else {
-            period = 0...Int.max
         }
+        return buildPlan(from: parsed, text: text, vehicleName: vehicleName, withoutVehicle: questionWithoutVehicleName,
+                         rolling: rolling, period: period, hasPrevious: hasPrevious)
+    }
+
+    private static func resolvePeriod(in text: String, withoutVehicle: String, rolling: NSTextCheckingResult?,
+                                      calendarPhrase: String, startDay: Int, endDay: Int, today: Date) -> ClosedRange<Int>? {
+        if let rolling {
+            return rollingPeriod(in: withoutVehicle, match: rolling, today: today)
+        }
+        if let relative = explicitPeriod(in: withoutVehicle, today: today) ?? relativePeriod(in: withoutVehicle, today: today) ?? namedMonth(in: withoutVehicle, today: today) {
+            return relative
+        }
+        let phrase = calendarPhrase.trimmingCharacters(in: .whitespacesAndNewlines)
+        let dated = !phrase.isEmpty && text.localizedStandardContains(phrase) && mentionsCalendar(phrase)
+        if dated, startDay != 0 || endDay != 0 {
+            let start = startDay
+            let end = endDay == 0 ? Int.max : endDay
+            guard start <= end else { return nil }
+            return start...end
+        }
+        if mentionsCalendar(withoutVehicle) { return nil }
+        return 0...Int.max
+    }
+
+    @available(iOS 26.0, *)
+    private static func buildPlan(from parsed: ClassifiedVehicleQuestion, text: String, vehicleName: String,
+                                  withoutVehicle: String, rolling: NSTextCheckingResult?,
+                                  period: ClosedRange<Int>, hasPrevious: Bool) -> VehicleQuestionPlan {
         var lookup: VehicleQuestionPlan.Lookup
         let category: String
         switch parsed.lookup {
@@ -234,28 +272,7 @@ enum VehicleQuestions {
             !has(#"\b(last|latest|recent|that|one) (?:service|visit|tank|fill[- ]?up)|\b(each|per|most|least|average|typical)\b"#) {
             lookup = .spending
         }
-        // Validate the unit of a historical aggregate. Money, volume, distance and
-        // transaction count all use the same records but different arithmetic.
-        let quantity = #"\b(how (?:many|much)|total|sum(?: of)?)\s+(?:recorded |logged |trip )?"#
-        let singleTank = has(#"\b(last|latest|most recent|single)\s+(?:(?:gas(?:oline)?|fuel|petrol) (?:purchase|stop)|fill[- ]?up|tank)\b"#)
-        let fuelLookups: [VehicleQuestionPlan.Lookup] = [.fillCount, .totalMiles, .totalGallons, .spending, .latestFill, .lowestPumpPrice, .highestPumpPrice, .averageMPG, .longestTank, .shortestTank]
-        if fuelLookups.contains(lookup) && !has(#"\b(next|will|could|would|before I need|estimate|forecast)\b"#) {
-            let recordedDistance = has(#"\bhow far\b"#) && has(#"\b(did|have|driven|drove|logged|recorded)\b"#)
-            if has(#"\b(farthest|furthest|longest|most miles)\b"#) && has(#"\b(tank|fill[- ]?up|distance|trip)\b"#) {
-                lookup = .longestTank
-            } else if has(#"\b(shortest|fewest miles|least distance)\b"#) {
-                lookup = .shortestTank
-            } else if singleTank {
-                lookup = .latestFill
-            } else if has(quantity + #"miles\b"#) || recordedDistance {
-                lookup = .totalMiles
-            } else if has(quantity + #"gallons\b"#) || has(#"\bin (?:US )?gallons\b"#) {
-                lookup = .totalGallons
-            } else if has(#"\b(?:per gallon|pump price|unit price)\b"#) {
-                if has(#"\b(lowest|least expensive|cheapest|minimum)\b"#) { lookup = .lowestPumpPrice }
-                if has(#"\b(highest|most expensive|maximum|priciest)\b"#) { lookup = .highestPumpPrice }
-            }
-        }
+        lookup = refineFuelLookup(lookup, in: text)
         // An unqualified pronoun needs a prior visit. In "what did it cost to
         // repair ...", the rest of the sentence supplies the missing referent.
         let pronounOnly = has(#"\b(?:did (?:it|that) cost|(?:pay|paid|spend|spent) (?:for|on) (?:it|that)|was (?:it|that) (?:cheaper|more expensive|better|worse))[ ?.!,]*$"#)
@@ -264,7 +281,7 @@ enum VehicleQuestions {
         if !hasPrevious && (pronounOnly || demonstrative) { return .init(lookup: .clarify) }
         // Use explicit purchase categories to constrain a model-proposed spending sum.
         let generalSpending = rolling.map { match in
-            let subject = (questionWithoutVehicleName as NSString).replacingCharacters(in: match.range, with: "")
+            let subject = (withoutVehicle as NSString).replacingCharacters(in: match.range, with: "")
             return subject.range(of: #"^\s*(?:(?:how much|what) (?:did I spend|have I spent)|(?:my |total )?spending)\s*(?:(?:for|over|in|during) )?(?:the )?[\s?!.,]*$"#,
                                  options: [.regularExpression, .caseInsensitive]) != nil
         } ?? false
@@ -276,7 +293,7 @@ enum VehicleQuestions {
         }
         let status: ServiceItem.Status?
         if has(#"\b(declin(?:e|ed)|turn(?:ed)? down)\b"#) { status = .declined }
-        else if has(#"\b(order(?:ed)?|on order|backordered)\b"#) { status = .ordered }
+        else if has(#"(?<!\bin\s)\b(order(?:ed)?|on order|backordered)\b"#) { status = .ordered }
         else if has(#"\b(recommended|suggested)\b"#) { status = .recommended }
         else { status = nil }
         let asksWhen = has(#"\b(when|what date|how long ago)\b"#)
@@ -301,6 +318,37 @@ enum VehicleQuestions {
         return VehicleQuestionPlan(lookup: lookup, topic: topic, start: period.lowerBound, end: period.upperBound,
                                    previousVisit: parsed.previousVisit, category: purchase,
                                    itemStatus: status, latestVisitOnly: latestVisit, place: explicitPlace ? place : nil)
+    }
+
+    static func refineFuelLookup(_ initial: VehicleQuestionPlan.Lookup, in text: String) -> VehicleQuestionPlan.Lookup {
+        func has(_ pattern: String) -> Bool {
+            text.range(of: pattern, options: [.regularExpression, .caseInsensitive]) != nil
+        }
+        // Validate the unit of a historical aggregate. Money, volume, distance and
+        // transaction count all use the same records but different arithmetic.
+        let quantity = #"\b(how (?:many|much)|total|sum(?: of)?)\s+(?:recorded |logged |trip )?"#
+        let singleTank = has(#"\b(last|latest|most recent|single)\s+(?:(?:gas(?:oline)?|fuel|petrol) (?:purchase|stop)|fill[- ]?up|tank)\b"#)
+        let fuelLookups: [VehicleQuestionPlan.Lookup] = [.fillCount, .totalMiles, .totalGallons, .spending, .latestFill, .lowestPumpPrice, .highestPumpPrice, .averageMPG, .longestTank, .shortestTank]
+        guard fuelLookups.contains(initial) && !has(#"\b(next|will|could|would|before I need|estimate|forecast)\b"#) else {
+            return initial
+        }
+        var lookup = initial
+        let recordedDistance = has(#"\bhow far\b"#) && has(#"\b(did|have|driven|drove|logged|recorded)\b"#)
+        if has(#"\b(farthest|furthest|longest|most miles)\b"#) && has(#"\b(tank|fill[- ]?up|distance|trip)\b"#) {
+            lookup = .longestTank
+        } else if has(#"\b(shortest|fewest miles|least distance)\b"#) {
+            lookup = .shortestTank
+        } else if singleTank {
+            lookup = .latestFill
+        } else if has(quantity + #"miles\b(?!\s*(?:per\s+gallon|/gal))"#) || recordedDistance {
+            lookup = .totalMiles
+        } else if has(quantity + #"gallons\b"#) || has(#"\bin (?:US )?gallons\b"#) {
+            lookup = .totalGallons
+        } else if has(#"\b(?:per gallon|pump price|unit price)\b"#) {
+            if has(#"\b(lowest|least expensive|cheapest|minimum)\b"#) { lookup = .lowestPumpPrice }
+            if has(#"\b(highest|most expensive|maximum|priciest)\b"#) { lookup = .highestPumpPrice }
+        }
+        return lookup
     }
 
     // Capturing the requested unit also lets us reject an uncertain count instead of
@@ -366,16 +414,19 @@ enum VehicleQuestions {
         return VehicleEvent.day(for: start)...VehicleEvent.day(for: today)
     }
 
+    private static let explicitDayPattern = try! NSRegularExpression(
+        pattern: #"\b(?:(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+\d{1,2}(?:,?\s+\d{4})?|\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}/\d{4})\b"#
+    )
+
     // Treat a printed day as one inclusive day. A model can return midnight of the
     // following day as the end, which would include a second day's transactions.
     static func explicitPeriod(in text: String, today: Date) -> ClosedRange<Int>? {
         let value = text.lowercased()
-        let months = #"jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?"#
-        let dayPattern = #"\b(?:(?:"# + months + #")\s+\d{1,2}(?:,?\s+\d{4})?|\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}/\d{4})\b"#
-        let pattern = try! NSRegularExpression(pattern: dayPattern)
-        let days = pattern.matches(in: value, range: NSRange(value.startIndex..., in: value)).compactMap { Range($0.range, in: value) }
+        let days = explicitDayPattern.matches(in: value, range: NSRange(value.startIndex..., in: value)).compactMap { Range($0.range, in: value) }
         func printedDay(_ range: Range<String.Index>, inferredYear: Int) -> Int? {
-            var printed = String(value[range]).replacingOccurrences(of: ",", with: "")
+            var printed = String(value[range])
+                .replacingOccurrences(of: ",", with: "")
+                .replacingOccurrences(of: #"\bsept\b"#, with: "sep", options: .regularExpression)
             if printed.range(of: #"\b\d{4}\b"#, options: .regularExpression) == nil { printed += " \(inferredYear)" }
             let formatter = DateFormatter()
             formatter.locale = Locale(identifier: "en_US_POSIX")
@@ -431,14 +482,27 @@ enum VehicleQuestions {
         return answer(.init(lookup: .spending, start: period.lowerBound, end: period.upperBound, category: "fuel"), about: car)
     }
 
-    private static func namedMonth(in question: String, today: Date) -> ClosedRange<Int>? {
+    static func namedMonth(in question: String, today: Date) -> ClosedRange<Int>? {
         var calendar = Calendar(identifier: .gregorian)
         calendar.locale = Locale(identifier: "en_US")
         let words = question.lowercased().split { !$0.isLetter && !$0.isNumber }.map(String.init)
         let months = zip(calendar.monthSymbols, calendar.shortMonthSymbols).enumerated()
+        let mayPrepositions: Set<String> = ["in", "for", "during", "of", "before", "after", "since", "until", "through", "from", "between", "this", "last", "next", "early", "late", "mid"]
         let matches = words.enumerated().compactMap { index, word -> (Int, Int)? in
-            months.first { _, symbols in [symbols.0.lowercased(), symbols.1.lowercased()].contains(word) }
-                .map { (index, $0.offset + 1) }
+            if word == "sept" { return (index, 9) }
+            guard let found = months.first(where: { _, symbols in [symbols.0.lowercased(), symbols.1.lowercased()].contains(word) }) else {
+                return nil
+            }
+            let month = found.offset + 1
+            if month == 5 {
+                let prev = index > 0 ? words[index - 1] : nil
+                let nextNum = words.indices.contains(index + 1) ? Int(words[index + 1]) : nil
+                let isDateMay = words.count == 1
+                    || prev.map { mayPrepositions.contains($0) } == true
+                    || nextNum.map { (1...31).contains($0) || (1900...2100).contains($0) } == true
+                guard isDateMay else { return nil }
+            }
+            return (index, month)
         }
         guard matches.count == 1, let (index, month) = matches.first else { return nil }
         var remainder = words
@@ -459,8 +523,8 @@ enum VehicleQuestions {
         return first...(toDate && now / 100 == first / 100 ? now : first + days.count - 1)
     }
 
-    private static func mentionsCalendar(_ text: String) -> Bool {
-        text.range(of: #"(?i)\b(today|yesterday|(?:this|last|past|previous)\s+(?:\d+\s+)?(?:days?|weeks?|months?|years?)|jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|(?:19|20)\d{2}|\d{1,2}[/.-]\d{1,2})\b"#, options: .regularExpression) != nil
+    static func mentionsCalendar(_ text: String) -> Bool {
+        text.range(of: #"(?i)(?:^\s*may\s*$|\b(?:today|yesterday|(?:this|last|past|previous)\s+(?:\d+\s+)?(?:days?|weeks?|months?|years?)|jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|(?:in|for|during|of|before|after|since|until|through|from|between|this|last|next|early|late|mid)\s+may|may\s+(?:\d{1,2}|(?:19|20)\d{2})|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|(?:19|20)\d{2}|\d{1,2}[/.-]\d{1,2})\b)"#, options: .regularExpression) != nil
     }
 
     // When Apple Intelligence cannot generate, support simple, unqualified service lookups.
@@ -560,7 +624,7 @@ enum VehicleQuestions {
             case "service": total = "\(costs.service.usd) recorded for service"
             default: total = "\(costs.total.usd) recorded (\(costs.fuel.usd) fuel and \(costs.service.usd) service)"
             }
-            return VehicleAnswer(text: "\(total) \(scope)." + (costs.unpriced == 0 ? "" : " Excluded \(costs.unpriced) unpriced entries."), source: .costs(start: plan.start, end: plan.end, category: category, place: plan.place))
+            return VehicleAnswer(text: "\(total) \(scope)." + (costs.unpriced == 0 ? "" : " Excluded \(costs.unpriced) unpriced \(costs.unpriced == 1 ? "entry" : "entries")."), source: .costs(start: plan.start, end: plan.end, category: category, place: plan.place))
         case .clarify:
             return VehicleAnswer(text: "Which fill-up or shop visit do you mean? A date or service item will help me find it.")
         case .unresolvedDates:
@@ -577,55 +641,59 @@ enum VehicleQuestions {
             return place.map { tank.linkedStation?.name.localizedCaseInsensitiveCompare($0) == .orderedSame } ?? true
         }
         guard !tanks.isEmpty else { return VehicleAnswer(text: "No fill-up recorded for that period.") }
-        func unitPrice(_ tank: FillUp) -> Decimal? {
-            tank.pricePerFuelAmount.map { tank.fuelUnit == .liters ? $0 * 3.785411784 : $0 }
-        }
-        let tank: FillUp?
+        let selected: FillUp
         switch lookup {
         case .fillCount:
             return VehicleAnswer(text: "\(tanks.count) recorded fill-up\(tanks.count == 1 ? "" : "s").")
         case .totalMiles, .totalGallons:
             let distance = lookup == .totalMiles
-            let values = tanks.compactMap { distance ? $0.values.miles : $0.values.gallons }
+            let values = tanks.compactMap { distance ? $0.miles : $0.gallons }
             guard !values.isEmpty else { return VehicleAnswer(text: "No recorded measurements for that period.") }
             let unit = distance ? "mi" : "gal"
-            return VehicleAnswer(text: "\(values.reduce(0, +).formatted(.number.precision(.fractionLength(0...3)))) \(unit) across \(values.count) recorded fill-ups.")
+            let noun = values.count == 1 ? "fill-up" : "fill-ups"
+            return VehicleAnswer(text: "\(values.reduce(0, +).formatted(.number.precision(.fractionLength(0...3)))) \(unit) across \(values.count) recorded \(noun).")
         case .averageMPG:
             let pairs = tanks.compactMap { value -> (Decimal, Decimal)? in
-                guard let miles = value.values.miles, let gallons = value.values.gallons, gallons > 0 else { return nil }
+                guard let miles = value.miles, miles > 0, let gallons = value.gallons, gallons > 0 else { return nil }
                 return (miles, gallons)
             }
             guard !pairs.isEmpty else { return VehicleAnswer(text: "No fill-ups with both distance and fuel recorded.") }
             let mpg = MathUtils.fuelEconomy(fuelAmount: pairs.reduce(0) { $0 + $1.1 }, distance: pairs.reduce(0) { $0 + $1.0 })
-            return VehicleAnswer(text: "\(mpg.formatted()) MPG across \(pairs.count) fill-ups (total miles divided by total US gallons).")
+            let noun = pairs.count == 1 ? "fill-up" : "fill-ups"
+            return VehicleAnswer(text: "\(mpg.formatted()) MPG across \(pairs.count) \(noun) (total miles divided by total US gallons).")
         case .lowestPumpPrice, .highestPumpPrice, .longestTank, .shortestTank:
             let byDistance = lookup == .longestTank || lookup == .shortestTank
             let ascending = lookup == .lowestPumpPrice || lookup == .shortestTank
-            let ranked = tanks.compactMap { tank in
-                (byDistance ? tank.values.miles : unitPrice(tank)).map { (tank, $0) }
+            let ranked = tanks.compactMap { tank -> (FillUp, Decimal)? in
+                guard let value = byDistance ? tank.miles : tank.pricePerGallon, value > 0 else { return nil }
+                return (tank, value)
             }
-            guard !ranked.isEmpty else { return VehicleAnswer(text: byDistance ? "No trip distances recorded for that period." : "No prices recorded for that period.") }
-            tank = ranked.min { a, b in
+            guard let winner = ranked.min(by: { a, b in
                 if a.1 == b.1 { return a.0.date! > b.0.date! }
                 return ascending ? a.1 < b.1 : a.1 > b.1
-            }?.0
+            })?.0 else {
+                return VehicleAnswer(text: byDistance ? "No trip distances recorded for that period." : "No prices recorded for that period.")
+            }
+            selected = winner
         default:
-            tank = tanks.max { ($0.date!, $0.backupID?.uuidString ?? "") < ($1.date!, $1.backupID?.uuidString ?? "") }
+            selected = tanks.max { ($0.date!, $0.backupID?.uuidString ?? "") < ($1.date!, $1.backupID?.uuidString ?? "") }!
         }
-        guard let tank, let date = tank.date else { return VehicleAnswer(text: "No priced fill-up for that period.") }
-        var lines = [date.formatted(date: .abbreviated, time: .omitted)]
-        if vehicles.count > 1, let owner = vehicles.first(where: { ($0.fillUps ?? []).contains { $0 === tank } }) {
-            lines.insert(owner.getName().trimmingCharacters(in: .whitespaces), at: 0)
+        var lines = [selected.date!.formatted(date: .abbreviated, time: .omitted)]
+        if vehicles.count > 1, let owner = vehicles.first(where: { ($0.fillUps ?? []).contains { $0 === selected } }) {
+            let name = owner.getName()
+            if !name.isEmpty { lines.insert(name, at: 0) }
         }
-        if let station = tank.linkedStation { lines.append(station.name) }
-        if let volume = tank.fuelAmount { lines.append("\(volume.formatted()) \(tank.fuelUnit == .liters ? "L" : "gal")") }
-        if let distance = tank.distance { lines.append("\(distance.formatted()) \(tank.distanceUnit == .kilometers ? "km" : "mi")") }
-        if let price = unitPrice(tank) {
+        if let station = selected.linkedStation { lines.append(station.name) }
+        if let volume = selected.fuelAmount { lines.append("\(volume.formatted()) \(selected.fuelUnit == .liters ? "L" : "gal")") }
+        if let distance = selected.distance { lines.append("\(distance.formatted()) \(selected.distanceUnit == .kilometers ? "km" : "mi")") }
+        if let price = selected.pricePerGallon {
             lines.append(price.formatted(.currency(code: "USD").precision(.fractionLength(2...3))) + "/US gal")
         }
-        if let gallons = tank.values.gallons, gallons > 0, tank.distance != nil { lines.append("\(tank.fuelEconomy.formatted()) MPG") }
-        if tank.fuelAmount != nil, tank.pricePerFuelAmount != nil { lines.append(tank.total.usd) }
-        return VehicleAnswer(text: lines.joined(separator: " · "), source: tank.backupID.map(VehicleAnswer.Source.fill))
+        if let gallons = selected.gallons, gallons > 0, let miles = selected.miles, miles > 0 {
+            lines.append("\(selected.fuelEconomy.formatted()) MPG")
+        }
+        if selected.fuelAmount != nil, selected.pricePerFuelAmount != nil { lines.append(selected.total.usd) }
+        return VehicleAnswer(text: lines.joined(separator: " · "), source: selected.backupID.map(VehicleAnswer.Source.fill))
     }
 }
 
@@ -654,16 +722,18 @@ struct VehicleQuestionScope {
             let matches = regex.matches(in: text, range: NSRange(text.startIndex..., in: text))
             let businesses = Set(garage.flatMap { car in (car.events ?? []).compactMap { $0.serviceVisit?.shop } + (car.fillUps ?? []).compactMap { $0.linkedStation?.name } })
             let businessRanges = businesses.filter { !$0.isEmpty }.flatMap { business -> [NSRange] in
-                let pattern = #"\b(?:at|from|by)\s+(?:the\s+)?"# + NSRegularExpression.escapedPattern(for: business) + #"\b"#
+                let pattern = #"(?<![\p{L}\d])(?:at|from|by)\s+(?:the\s+)?"# + NSRegularExpression.escapedPattern(for: business) + #"(?![\p{L}\d])"#
                 return (try? NSRegularExpression(pattern: pattern, options: .caseInsensitive))?.matches(in: text, range: NSRange(text.startIndex..., in: text)).map(\.range) ?? []
             }
             for match in matches.reversed() {
                 if businessRanges.contains(where: { NSIntersectionRange($0, match.range).length > 0 }) { continue }
                 let name = original.substring(with: match.range(at: 2))
                 let year = match.range(at: 1).location == NSNotFound ? nil : original.substring(with: match.range(at: 1))
-                let candidates = (aliases[name.lowercased()] ?? []).filter { year == nil || $0.year == year }
+                let candidates = (aliases[name.lowercased()] ?? []).filter {
+                    year == nil || $0.year?.trimmingCharacters(in: .whitespacesAndNewlines) == year
+                }
                 guard candidates.count == 1, let car = candidates.first else {
-                    let options = candidates.map { $0.getName().trimmingCharacters(in: .whitespaces) }.sorted()
+                    let options = candidates.map { $0.getName() }.sorted()
                     clarification = options.isEmpty ? "I couldn’t find that vehicle. Choose a saved vehicle." :
                         "Which \(name) do you mean? " + options.joined(separator: " or ") + "."
                     return
