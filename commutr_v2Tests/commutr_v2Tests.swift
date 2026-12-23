@@ -1339,4 +1339,24 @@ final class CodeReviewRegressionTests: XCTestCase {
         try car.apply(.permanentlyDelete, in: context)
         XCTAssertFalse(FillUpDraft.stored.contains { $0.vehicleID == car.id })
     }
+
+    @MainActor
+    func testStationPickerRecentStationsHandlesMoreThanFiveStationsAndDuplicates() {
+        func makeFill(_ id: String?) -> FillUp {
+            let fill = FillUp(date: .now, distance: 250, distanceUnit: .miles, fuelAmount: 10,
+                              fuelUnit: .gallons, pricePerFuelAmount: 3, priceUnit: .dollars, notes: nil)
+            if let id {
+                fill.linkedStation = Station(GasStation(id: id, name: "Station \(id)", address: ""))
+            }
+            return fill
+        }
+
+        // Fewer than 5 distinct stations returns them in order (previously returned [] due to stateful lazy filter)
+        let shortHistory = [makeFill("A"), makeFill("A"), makeFill("B")]
+        XCTAssertEqual(StationPicker.recentStations(from: shortHistory).map(\.id), ["A", "B"])
+
+        // 6+ distinct stations returns the first 5 without crashing (previously trapped in Range lowerBound <= upperBound)
+        let longHistory = ["S1", "S2", "S1", nil, "S3", "S4", "S5", "S6", "S7"].map(makeFill)
+        XCTAssertEqual(StationPicker.recentStations(from: longHistory).map(\.id), ["S1", "S2", "S3", "S4", "S5"])
+    }
 }

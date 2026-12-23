@@ -10,8 +10,20 @@ struct StationPicker: View {
     @StateObject private var nearby = NearbyStations()
 
     private var recent: [GasStation] {
+        Self.recentStations(from: history)
+    }
+
+    static func recentStations(from history: [FillUp], limit: Int = 5) -> [GasStation] {
+        guard limit > 0 else { return [] }
+        var stations: [GasStation] = []
         var seen = Set<String>()
-        return Array(history.lazy.compactMap(\.linkedStation?.value).filter { seen.insert($0.id).inserted }.prefix(5))
+        for fill in history {
+            guard let station = fill.linkedStation?.value,
+                  seen.insert(station.id).inserted else { continue }
+            stations.append(station)
+            if stations.count == limit { break }
+        }
+        return stations
     }
 
     var body: some View {
@@ -157,21 +169,23 @@ final class NearbyStations: ObservableObject {
 }
 
 enum MapSearch {
+    @MainActor
     static func run(_ request: MKLocalSearch.Request) async throws -> MKLocalSearch.Response {
         let search = MKLocalSearch(request: request)
         return try await withTaskCancellationHandler {
             try await search.start()
         } onCancel: {
-            search.cancel()
+            Task { @MainActor in search.cancel() }
         }
     }
 
+    @MainActor
     static func run(_ request: MKLocalPointsOfInterestRequest) async throws -> MKLocalSearch.Response {
         let search = MKLocalSearch(request: request)
         return try await withTaskCancellationHandler {
             try await search.start()
         } onCancel: {
-            search.cancel()
+            Task { @MainActor in search.cancel() }
         }
     }
 }
