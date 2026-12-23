@@ -27,6 +27,7 @@ struct VehicleDetailView: View {
     }
 }
 
+#if DEBUG
 #Preview {
     let container = ModelContainer.previewContainer()
     let vehicle = try! container.mainContext.fetch(FetchDescriptor<Vehicle>()).first!
@@ -34,7 +35,6 @@ struct VehicleDetailView: View {
         .modelContainer(container)
 }
 
-#if DEBUG
 extension ModelContainer {
     @MainActor static func previewContainer() -> ModelContainer {
         let config = ModelConfiguration(isStoredInMemoryOnly: true)
