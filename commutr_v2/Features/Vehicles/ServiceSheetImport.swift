@@ -15,6 +15,7 @@ struct ServiceSheetImport: View {
     @State private var error: String?
     @State private var packet: ServiceSheetPacket?
     @State private var work: Task<Void, Never>?
+    @State private var loadID = UUID()
 
     var body: some View {
         NavigationStack {
@@ -100,17 +101,23 @@ struct ServiceSheetImport: View {
 
     private func load(count: Int, page: @escaping (Int) async throws -> Data) {
         work?.cancel()
+        let current = UUID()
+        loadID = current
         busy = true
         error = nil
         work = Task {
             do {
-                packet = try await ServiceSheetPacket.make(count: count, page: page)
+                let built = try await ServiceSheetPacket.make(count: count, page: page)
+                guard !Task.isCancelled, loadID == current else { return }
+                packet = built
             } catch is CancellationError {
+                return
             } catch {
+                guard !Task.isCancelled, loadID == current else { return }
                 self.error = error.localizedDescription
                 photos = []
             }
-            busy = false
+            if loadID == current { busy = false }
         }
     }
 }

@@ -117,7 +117,9 @@ struct VehicleFillUpsCardView: View {
     }
 
     private func saveEdit(_ fillUp: FillUp, values: FillUp.Values) throws {
-        guard canChange(fillUp) else { return }
+        guard canChange(fillUp) else {
+            throw BackupProblem("This fill-up is no longer available.")
+        }
         let previous = fillUp.values
         guard previous != values else { return }
 
@@ -152,7 +154,6 @@ struct VehicleFillUpsCardView: View {
             do {
                 let restored = try values.makeFillUp(for: vehicle, in: modelContext)
                 restored.backupID = id
-                modelContext.insert(restored)
             }
             catch { stationError = error.localizedDescription; self.undoOffer = undoOffer; return }
         }

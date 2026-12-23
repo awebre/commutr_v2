@@ -41,7 +41,12 @@ struct VehicleChartsView: View {
     private var end: Date {
         [fillUps.last?.date, vehicleEvents.first.flatMap { VehicleEvent.date(for: $0.day) }].compactMap { $0 }.max() ?? .now
     }
-    private var start: Date? { range.months.flatMap { Calendar.current.date(byAdding: .month, value: -$0, to: end) } }
+    private var start: Date? {
+        range.months.flatMap { months in
+            Calendar.current.date(byAdding: .month, value: -months, to: end)
+                .map { Calendar.current.startOfDay(for: $0) }
+        }
+    }
     private var history: [FillUp] {
         let cutoff = start ?? .distantPast
         return fillUps.filter { $0.date.map { $0 >= cutoff } ?? false }
@@ -338,11 +343,11 @@ struct VehicleChartsView: View {
         }
 
         func value(for fillUp: FillUp) -> Double? {
-            let miles = fillUp.distance.map { NSDecimalNumber(decimal: $0).doubleValue /
-                (fillUp.distanceUnit == .kilometers ? 1.609344 : 1) }
-            let gallonsPerUnit = fillUp.fuelUnit == .liters ? 1 / 3.785411784 : 1
+            let miles = fillUp.miles.map { NSDecimalNumber(decimal: $0).doubleValue }
+            let gallons = fillUp.gallons.map { NSDecimalNumber(decimal: $0).doubleValue }
             let amount = fillUp.fuelAmount.map { NSDecimalNumber(decimal: $0).doubleValue }
             let price = fillUp.pricePerFuelAmount.map { NSDecimalNumber(decimal: $0).doubleValue }
+            let unitPrice = fillUp.pricePerGallon.map { NSDecimalNumber(decimal: $0).doubleValue }
 
             switch self {
             case .range:
@@ -352,11 +357,11 @@ struct VehicleChartsView: View {
                 guard let amount, amount > 0, let price, price > 0 else { return nil }
                 return amount * price
             case .economy:
-                guard let miles, miles > 0, let amount, amount > 0 else { return nil }
-                return miles / (amount * gallonsPerUnit)
+                guard let miles, miles > 0, let gallons, gallons > 0 else { return nil }
+                return miles / gallons
             case .price:
-                guard let price, price > 0 else { return nil }
-                return price / gallonsPerUnit
+                guard let unitPrice, unitPrice > 0 else { return nil }
+                return unitPrice
             case .cost:
                 guard let miles, miles > 0, let amount, amount > 0, let price, price > 0 else { return nil }
                 return 100 * amount * price / miles
@@ -478,7 +483,7 @@ struct StationTotals: Identifiable {
             var row = totals[key] ?? Self(id: key, name: name, address: byBrand ? "" : station.address)
             row.visits += 1
             if let amount = fill.fuelAmount, amount > 0, let price = fill.pricePerFuelAmount, price > 0,
-               let gallons = fill.values.gallons {
+               let gallons = fill.gallons {
                 row.spend += amount * price
                 row.pricedGallons += gallons
             }

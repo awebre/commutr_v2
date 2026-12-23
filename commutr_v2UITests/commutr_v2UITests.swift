@@ -258,7 +258,7 @@ final class commutr_v2UITests: XCTestCase {
             app.buttons["Save"].tap()
             tabs.buttons["Vehicles"].tap()
         }
-        app.buttons.containing(.staticText, identifier: " Mazda ").firstMatch.tap()
+        app.buttons.containing(.staticText, identifier: "Mazda").firstMatch.tap()
         app.buttons["ownership-cost-summary"].tap()
         XCTAssertTrue(app.navigationBars["Ownership costs"].waitForExistence(timeout: 5))
         app.buttons["Tracking from first entry"].tap()

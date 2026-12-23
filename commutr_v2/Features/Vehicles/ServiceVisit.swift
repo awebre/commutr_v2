@@ -61,10 +61,18 @@ final class ServiceVisit {
         invoiceData = value.invoiceData
         let existing = items ?? []
         let retained = Set(value.items.map(\.id))
-        for item in existing where !retained.contains(item.itemID) { context.delete(item) }
+        var kept: [UUID: ServiceItem] = [:]
+        for item in existing {
+            if retained.contains(item.itemID), kept[item.itemID] == nil {
+                kept[item.itemID] = item
+            } else {
+                item.visit = nil
+                context.delete(item)
+            }
+        }
         for (index, row) in value.items.enumerated() {
             let item: ServiceItem
-            if let found = existing.first(where: { $0.itemID == row.id }) {
+            if let found = kept[row.id] {
                 item = found
             } else {
                 item = ServiceItem(id: row.id)
@@ -108,6 +116,7 @@ final class ServiceItem {
 extension VehicleEvent {
     func applyService(_ values: ServiceVisit.Values?, in context: ModelContext) throws {
         if let values {
+            try values.validate()
             let visit = serviceVisit ?? ServiceVisit()
             if visit.modelContext == nil { context.insert(visit) }
             serviceVisit = visit

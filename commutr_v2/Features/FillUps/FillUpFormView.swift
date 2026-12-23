@@ -43,7 +43,6 @@ struct FillUpFormView: View {
             draft.distanceUnit = draft.distanceUnit ?? .miles
             draft.fuelUnit = draft.fuelUnit ?? .gallons
             draft.priceUnit = draft.priceUnit ?? .dollars
-            draft.notes = draft.notes ?? ""
             _values = State(initialValue: draft)
         }
     }
@@ -74,9 +73,13 @@ struct FillUpFormView: View {
                 PumpScanButton(existingStation: values.station) { reading, station in
                     values.station = station
                     focusedField = nil
+                    let wasLiters = values.fuelUnit == .liters
                     values.fuelAmount = reading.gallons
+                    values.fuelUnit = .gallons
                     if let price = reading.pricePerGallon {
                         values.pricePerFuelAmount = price
+                    } else if wasLiters, let existingPrice = values.pricePerFuelAmount {
+                        values.pricePerFuelAmount = MathUtils.round(decimal: existingPrice * MathUtils.litersPerGallon, scale: 3, mode: .plain)
                     }
                 }
             }
@@ -96,7 +99,7 @@ struct FillUpFormView: View {
                     TextField("$2.89", value: $values.pricePerFuelAmount, format: .number)
                         .keyboardType(.decimalPad)
                         .focused($focusedField, equals: .pricePerFuelAmount)
-                    Text("$/Gallon")
+                    Text(values.fuelUnit == .liters ? "$/Liter" : "$/Gallon")
                 }.alignmentGuide(.listRowSeparatorLeading) {$0[.leading]}
                 HStack {
                     TextField("16.739", value: $values.fuelAmount, format: .number)
@@ -109,12 +112,12 @@ struct FillUpFormView: View {
             Section(header: Text("Stats")) {
                 HStack {
                     Text("Total Cost: ")
-                    Text("$\(String(describing: total))")
+                    Text(total, format: .currency(code: "USD"))
                 }
                 
                 HStack {
                     Text("Fuel Economy: ")
-                    Text("\(String(describing: fuelEconomy)) MPG")
+                    Text("\(fuelEconomy.formatted()) MPG")
                 }
             }
         }
@@ -186,6 +189,22 @@ struct FillUpFormView: View {
     }
 
     private func save() {
+        if values.distance == nil && values.fuelAmount == nil && values.pricePerFuelAmount == nil {
+            stationError = "Enter a distance, fuel amount, or price."
+            return
+        }
+        if let d = values.distance, d < 0 || d.isNaN {
+            stationError = "Distance cannot be negative."
+            return
+        }
+        if let fuel = values.fuelAmount, fuel < 0 || fuel.isNaN {
+            stationError = "Fuel amount cannot be negative."
+            return
+        }
+        if let price = values.pricePerFuelAmount, price < 0 || price.isNaN {
+            stationError = "Price cannot be negative."
+            return
+        }
         do {
             switch mode {
             case .add(let vehicle):

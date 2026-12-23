@@ -2,12 +2,42 @@ import AVFoundation
 import SwiftUI
 import VisionKit
 
+struct ScanTriggerControls: View {
+    let isBusy: Bool
+    let progressTitle: String
+    let scanTitle: String
+    let photoTitle: String
+    let onCamera: () -> Void
+    let onPhotoLibrary: () -> Void
+
+    var body: some View {
+        let hasCamera = UIImagePickerController.isSourceTypeAvailable(.camera)
+        HStack {
+            if isBusy {
+                ProgressView(progressTitle)
+            } else {
+                Button(scanTitle, systemImage: "viewfinder") {
+                    if hasCamera { onCamera() } else { onPhotoLibrary() }
+                }
+                if hasCamera {
+                    Spacer()
+                    Button(photoTitle, systemImage: "photo", action: onPhotoLibrary)
+                        .labelStyle(.iconOnly)
+                }
+            }
+        }
+        .buttonStyle(.borderless)
+    }
+}
+
 private struct ManualScanCamera: UIViewControllerRepresentable {
     let onComplete: (Data?) -> Void
 
     func makeUIViewController(context: Context) -> UIImagePickerController {
         let camera = UIImagePickerController()
-        camera.sourceType = .camera
+        if UIImagePickerController.isSourceTypeAvailable(.camera) {
+            camera.sourceType = .camera
+        }
         camera.delegate = context.coordinator
         return camera
     }
@@ -119,13 +149,13 @@ struct LiveScanCamera: View {
                     .padding()
                 }
                 .task(id: scenePhase) {
-                    guard scenePhase == .active else { return }
+                    guard scenePhase == .active, !finished, !manual else { return }
                     let allowed = await AVCaptureDevice.requestAccess(for: .video)
-                    guard !Task.isCancelled else { return }
+                    guard !Task.isCancelled, !finished else { return }
                     denied = !allowed
                     guard allowed else { return }
                     guard DataScannerViewController.isSupported, DataScannerViewController.isAvailable else {
-                        manual = true
+                        switchToManual()
                         return
                     }
                     scanner = DataScannerViewController(recognizedDataTypes: [.text(languages: ["en-US"])],
@@ -161,7 +191,7 @@ struct LiveScanCamera: View {
         outlines.lineWidth = 2
         scanner.overlayContainerView.layer.addSublayer(outlines)
         defer { outlines.removeFromSuperlayer(); scanner.stopScanning() }
-        do { try scanner.startScanning() } catch { manual = true; return }
+        do { try scanner.startScanning() } catch { switchToManual(); return }
         for await items in scanner.recognizedItems {
             guard !Task.isCancelled, !finished else { return }
             let path = UIBezierPath()
@@ -190,10 +220,19 @@ struct LiveScanCamera: View {
         do {
             let photo = try await device.capturePhoto()
             guard scanner === device, !finished else { return }
-            guard let data = photo.jpegData(compressionQuality: 0.95) else { manual = true; return }
+            guard let data = photo.jpegData(compressionQuality: 0.95) else { switchToManual(); return }
             finish(data)
         } catch {
-            if scanner === device && !finished { manual = true }
+            if scanner === device && !finished { switchToManual() }
+        }
+    }
+
+    private func switchToManual() {
+        stop()
+        if UIImagePickerController.isSourceTypeAvailable(.camera) {
+            manual = true
+        } else {
+            finish(nil)
         }
     }
 

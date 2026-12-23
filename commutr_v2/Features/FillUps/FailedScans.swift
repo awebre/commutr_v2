@@ -71,6 +71,7 @@ struct SaveFailedScan: View {
                 }
             }
             Button {
+                problem = nil
                 do {
                     try FailedScan.save(scanner: scanner, readings: readings, recognizedText: recognizedText, image: fullPhoto ? photo : crop ?? photo)
                     saved = true
@@ -95,8 +96,17 @@ struct ScanExport: FileDocument {
         let jpeg: Data
     }
     init(scans: [FailedScan]) throws {
-        scanIDs = Set(scans.map(\.id))
-        data = try JSONEncoder().encode(scans.map { try Example(scan: $0, jpeg: Data(contentsOf: $0.photoURL)) })
+        var ids = Set<UUID>()
+        var examples: [Example] = []
+        for scan in scans {
+            if let jpeg = try? Data(contentsOf: scan.photoURL) {
+                ids.insert(scan.id)
+                examples.append(Example(scan: scan, jpeg: jpeg))
+            }
+        }
+        guard !examples.isEmpty else { throw BackupProblem("No failed scan photos are available to export.") }
+        scanIDs = ids
+        data = try JSONEncoder().encode(examples)
     }
     init(configuration: ReadConfiguration) throws {
         data = configuration.file.regularFileContents ?? Data()
@@ -108,7 +118,9 @@ struct ScanExport: FileDocument {
 struct FailedScansView: View {
     @State private var scans: [FailedScan] = []
     @State private var export: ScanExport?
+    @State private var pendingExportIDs = Set<UUID>()
     @State private var exportedIDs = Set<UUID>()
+    @State private var preparingExport = false
     @State private var exporting = false
     @State private var problem: String?
 
@@ -135,25 +147,56 @@ struct FailedScansView: View {
             do {
                 let urls = try FileManager.default.contentsOfDirectory(at: FailedScan.directory(),
                     includingPropertiesForKeys: nil, options: .skipsHiddenFiles)
-                scans = try urls.map { try JSONDecoder().decode(FailedScan.self, from: Data(contentsOf: $0.appending(path: "scan.json"))) }
-                    .sorted { $0.date > $1.date }
+                var loaded: [FailedScan] = []
+                var skipped = 0
+                for url in urls {
+                    if let data = try? Data(contentsOf: url.appending(path: "scan.json")),
+                       let scan = try? JSONDecoder().decode(FailedScan.self, from: data) {
+                        loaded.append(scan)
+                    } else {
+                        skipped += 1
+                    }
+                }
+                scans = loaded.sorted { $0.date > $1.date }
+                if skipped > 0 {
+                    problem = "Skipped \(skipped) unreadable failed \(skipped == 1 ? "scan" : "scans")."
+                }
             } catch { problem = error.localizedDescription }
         }
         .navigationTitle("Failed Scans")
         .toolbar {
             Button("Export all", systemImage: "square.and.arrow.up") {
-                do { export = try ScanExport(scans: scans); exporting = true }
-                catch { problem = error.localizedDescription }
-            }.disabled(scans.isEmpty)
+                let snapshot = scans
+                preparingExport = true
+                Task {
+                    defer { preparingExport = false }
+                    do {
+                        let built = try await Task.detached(priority: .userInitiated) {
+                            try ScanExport(scans: snapshot)
+                        }.value
+                        pendingExportIDs = built.scanIDs
+                        export = built
+                        exporting = true
+                    } catch { problem = error.localizedDescription }
+                }
+            }.disabled(scans.isEmpty || preparingExport)
         }
         .fileExporter(isPresented: $exporting, document: export, contentType: .json, defaultFilename: "Failed Scans") { result in
             switch result {
             case .success:
-                exportedIDs = export?.scanIDs ?? []
+                exportedIDs = pendingExportIDs
             case .failure(let error):
-                problem = error.localizedDescription
+                if !(error is CocoaError && (error as? CocoaError)?.code == .userCancelled) {
+                    problem = error.localizedDescription
+                }
             }
+            pendingExportIDs.removeAll()
             export = nil
+        }
+        .onChange(of: exporting) { _, active in
+            if !active {
+                export = nil
+            }
         }
         .alert("Export complete", isPresented: Binding(
             get: { !exportedIDs.isEmpty },

@@ -98,33 +98,6 @@ final class PumpDisplayReaderTests: XCTestCase {
     }
 }
 
-final class commutr_v2Tests: XCTestCase {
-
-    override func setUpWithError() throws {
-        // Put setup code here. This method is called before the invocation of each test method in the class.
-    }
-
-    override func tearDownWithError() throws {
-        // Put teardown code here. This method is called after the invocation of each test method in the class.
-    }
-
-    func testExample() throws {
-        // This is an example of a functional test case.
-        // Use XCTAssert and related functions to verify your tests produce the correct results.
-        // Any test you write for XCTest can be annotated as throws and async.
-        // Mark your test throws to produce an unexpected failure when your test encounters an uncaught error.
-        // Mark your test async to allow awaiting for asynchronous code to complete. Check the results with assertions afterwards.
-    }
-
-    func testPerformanceExample() throws {
-        // This is an example of a performance test case.
-        self.measure {
-            // Put the code you want to measure the time of here.
-        }
-    }
-
-}
-
 final class VehicleArchiveTests: XCTestCase {
     @MainActor
     func testArchiveRestoreAndDeleteOnlyAffectTheChosenVehicle() throws {
@@ -965,7 +938,6 @@ final class VehicleQuestionTests: XCTestCase {
 
         let restored = try values.makeFillUp(for: car, in: context)
         restored.backupID = fact.id
-        context.insert(restored)
         try context.save()
         try await relaunched.refresh(in: container, requested: [fact.id])
         try await waitForResult { $0.count == 1 && $0[0].attributeSet.contentURL == url }
@@ -1154,5 +1126,237 @@ final class VehicleQuestionTests: XCTestCase {
         car.events = [event]
         let reply = try await VehicleQuestions.ask("Did the shop replace the spark plugs on my Insight?", about: car)
         XCTAssertTrue(reply.text.contains("Parts ordered"), reply.text)
+    }
+}
+
+final class CodeReviewRegressionTests: XCTestCase {
+    func testVehicleGetNameTrimsAndCollapsesEmptyComponents() {
+        XCTAssertEqual(Vehicle(make: "Mazda", model: nil, year: nil, isPrimary: false).getName(), "Mazda")
+        XCTAssertEqual(Vehicle(make: " Honda ", model: "Accord", year: "2023", isPrimary: true).getName(), "2023 Honda Accord")
+        XCTAssertEqual(Vehicle(make: nil, model: "Civic", year: "2020", isPrimary: false).getName(), "2020 Civic")
+        XCTAssertEqual(Vehicle(make: nil, model: nil, year: nil, isPrimary: false).getName(), "")
+    }
+
+    func testMathUtilsRejectsNegativeAndNaN() {
+        XCTAssertEqual(MathUtils.fuelEconomy(fuelAmount: -10, distance: 300), 0)
+        XCTAssertEqual(MathUtils.fuelEconomy(fuelAmount: 10, distance: -50), 0)
+        XCTAssertEqual(MathUtils.fuelEconomy(fuelAmount: .nan, distance: 300), 0)
+        XCTAssertEqual(MathUtils.fuelEconomy(fuelAmount: 10, distance: .nan), 0)
+        XCTAssertEqual(MathUtils.totalCost(fuelAmount: .nan, pricePerFuelAmount: 3), 0)
+    }
+
+    @MainActor
+    func testHomeTrendsUsesWeightedMPGAndPumpPrice() throws {
+        let day = try XCTUnwrap(VehicleEvent.date(for: 20260701))
+        // 100 mi / 2 gal = 50 MPG, $4.00/gal; 200 mi / 10 gal = 20 MPG, $2.80/gal
+        // Weighted MPG = 300 / 12 = 25 MPG (unweighted would be 35)
+        // Weighted price = (8 + 28) / 12 = $3.00/gal (unweighted would be $3.40)
+        let small = FillUp(date: day, distance: 100, distanceUnit: .miles, fuelAmount: 2, fuelUnit: .gallons,
+                           pricePerFuelAmount: 4, priceUnit: .dollars, notes: nil)
+        let large = FillUp(date: day, distance: 200, distanceUnit: .miles, fuelAmount: 10, fuelUnit: .gallons,
+                           pricePerFuelAmount: Decimal(string: "2.80"), priceUnit: .dollars, notes: nil)
+        let mpg = try XCTUnwrap(HomeTrends.overallAverage(for: .economy, in: [small, large]))
+        let price = try XCTUnwrap(HomeTrends.overallAverage(for: .price, in: [small, large]))
+        XCTAssertEqual(mpg, 25, accuracy: 0.001)
+        XCTAssertEqual(price, 3, accuracy: 0.001)
+
+        // Price-only fallback still works when no volume is recorded
+        let priceOnly = FillUp(date: day, distance: nil, distanceUnit: nil, fuelAmount: nil, fuelUnit: .gallons,
+                               pricePerFuelAmount: Decimal(string: "3.50"), priceUnit: .dollars, notes: nil)
+        XCTAssertEqual(try XCTUnwrap(HomeTrends.overallAverage(for: .price, in: [priceOnly])), 3.50, accuracy: 0.001)
+    }
+
+    @MainActor
+    func testMultiVehicleOwnershipCostsPrefixesFuelExpenses() throws {
+        let day = try XCTUnwrap(VehicleEvent.date(for: 20260701))
+        let honda = Vehicle(make: "Honda", model: "Accord", year: "2023", isPrimary: true)
+        let mazda = Vehicle(make: "Mazda", model: nil, year: nil, isPrimary: false)
+        let tank = FillUp(date: day, distance: 300, distanceUnit: .miles, fuelAmount: 10, fuelUnit: .gallons,
+                          pricePerFuelAmount: 3, priceUnit: .dollars, notes: nil)
+        tank.linkedStation = Station(.init(id: "s1", name: "Costco", address: ""))
+        honda.fillUps = [tank]
+        let costs = OwnershipCosts(vehicles: [honda, mazda], trackingFrom: 0)
+        XCTAssertEqual(costs.days.first?.expenses.first?.label, "2023 Honda Accord · Fill-up · Costco")
+    }
+
+    @MainActor
+    func testVehicleQuestionsFixes() throws {
+        // B5a: "how many miles per gallon" must stay .averageMPG
+        XCTAssertEqual(VehicleQuestions.refineFuelLookup(.averageMPG, in: "How many miles per gallon do I get?"), .averageMPG)
+        XCTAssertEqual(VehicleQuestions.refineFuelLookup(.averageMPG, in: "How many miles did I drive?"), .totalMiles)
+
+        // B5b: modal verb "may" is not treated as the month of May
+        let today = try XCTUnwrap(VehicleEvent.date(for: 20260703))
+        XCTAssertNil(VehicleQuestions.namedMonth(in: "May I see my fuel spending?", today: today))
+        XCTAssertFalse(VehicleQuestions.mentionsCalendar("May I see my fuel spending?"))
+        XCTAssertFalse(VehicleQuestions.mentionsCalendar("What may have been replaced?"))
+        XCTAssertEqual(VehicleQuestions.namedMonth(in: "How much did I spend on gas in May?", today: today), 20260501...20260531)
+        XCTAssertEqual(VehicleQuestions.namedMonth(in: "May 2025 fuel spending", today: today), 20250501...20250531)
+        XCTAssertEqual(VehicleQuestions.namedMonth(in: "may", today: today), 20260501...20260531)
+        XCTAssertTrue(VehicleQuestions.mentionsCalendar("before May"))
+
+        // B5d: "Sept" works in both explicitPeriod and namedMonth
+        XCTAssertEqual(VehicleQuestions.explicitPeriod(in: "on Sept 5, 2025", today: today), 20250905...20250905)
+        XCTAssertEqual(VehicleQuestions.namedMonth(in: "fuel in Sept 2025", today: today), 20250901...20250930)
+
+        // B5c: overlapping business names, case variants, and trailing punctuation
+        let car = Vehicle(make: "Honda", model: "Civic", year: "2022", isPrimary: true)
+        let f1 = FillUp(date: today, distance: 100, distanceUnit: .miles, fuelAmount: 5, fuelUnit: .gallons, pricePerFuelAmount: 3, priceUnit: .dollars, notes: nil)
+        f1.linkedStation = Station(.init(id: "1", name: "Costco", address: ""))
+        let f2 = FillUp(date: today, distance: 100, distanceUnit: .miles, fuelAmount: 5, fuelUnit: .gallons, pricePerFuelAmount: 3, priceUnit: .dollars, notes: nil)
+        f2.linkedStation = Station(.init(id: "2", name: "Costco Gas", address: ""))
+        car.fillUps = [f1, f2]
+        let e1 = VehicleEvent(vehicle: car, date: today, label: "Service 1")
+        let v1 = ServiceVisit(); v1.shop = "Honda Inc."; e1.serviceVisit = v1
+        let e2 = VehicleEvent(vehicle: car, date: today, label: "Service 2")
+        let v2 = ServiceVisit(); v2.shop = "honda inc."; e2.serviceVisit = v2
+        car.events = [e1, e2]
+        XCTAssertEqual(VehicleQuestions.matchedBusinesses(in: "Spending at Costco Gas?", from: [car]), ["Costco Gas"])
+        XCTAssertEqual(VehicleQuestions.matchedBusinesses(in: "Last visit at Honda Inc.?", from: [car]).count, 1)
+
+        // B5e: zero-value fill-ups don't corrupt averageMPG / shortestTank / lowestPumpPrice
+        let zeroCar = Vehicle(make: "Honda", model: "Fit", year: "2020", isPrimary: false)
+        let zero = FillUp(date: today, distance: 0, distanceUnit: .miles, fuelAmount: 10, fuelUnit: .gallons, pricePerFuelAmount: 0, priceUnit: .dollars, notes: nil)
+        let real = FillUp(date: today, distance: 300, distanceUnit: .miles, fuelAmount: 10, fuelUnit: .gallons, pricePerFuelAmount: Decimal(string: "3.25"), priceUnit: .dollars, notes: nil)
+        zeroCar.fillUps = [zero, real]
+        XCTAssertTrue(VehicleQuestions.answer(.init(lookup: .averageMPG), about: zeroCar).text.contains("30 MPG across 1 fill-up "))
+        if case .fill(let lowestID) = VehicleQuestions.answer(.init(lookup: .lowestPumpPrice), about: zeroCar).source {
+            XCTAssertEqual(lowestID, real.backupID)
+        } else { XCTFail("Expected real fill-up for lowestPumpPrice") }
+        if case .fill(let shortestID) = VehicleQuestions.answer(.init(lookup: .shortestTank), about: zeroCar).source {
+            XCTAssertEqual(shortestID, real.backupID)
+        } else { XCTFail("Expected real fill-up for shortestTank") }
+    }
+
+    func testPumpDisplayReaderPricePerGallonNotMisclassifiedAsGallons() {
+        let original = [
+            PumpDisplayReader.Line(text: "$3.499/GAL", bounds: CGRect(x: 0.10, y: 0.80, width: 0.25, height: 0.05)),
+            PumpDisplayReader.Line(text: "GALLONS", bounds: CGRect(x: 0.10, y: 0.40, width: 0.18, height: 0.05)),
+            PumpDisplayReader.Line(text: "10.000", bounds: CGRect(x: 0.30, y: 0.40, width: 0.20, height: 0.06)),
+            PumpDisplayReader.Line(text: "SALE", bounds: CGRect(x: 0.10, y: 0.55, width: 0.15, height: 0.05)),
+            PumpDisplayReader.Line(text: "34.99", bounds: CGRect(x: 0.30, y: 0.55, width: 0.20, height: 0.06))
+        ]
+        let supporting = [
+            PumpDisplayReader.Line(text: "10.000", bounds: CGRect(x: 0.30, y: 0.40, width: 0.20, height: 0.06)),
+            PumpDisplayReader.Line(text: "34.99", bounds: CGRect(x: 0.30, y: 0.55, width: 0.20, height: 0.06))
+        ]
+        let reading = PumpDisplayReader.interpret(original: original, supporting: supporting)
+        XCTAssertEqual(reading?.gallons, Decimal(string: "10.000"))
+        XCTAssertEqual(reading?.pricePerGallon, Decimal(string: "3.499"))
+        XCTAssertEqual(reading?.isPriceEstimated, false)
+    }
+
+    func testServiceSheetReaderFixes() throws {
+        func cell(_ text: String, x: CGFloat, y: CGFloat, w: CGFloat = 0.2, h: CGFloat = 0.02) -> ServiceSheetReader.Cell {
+            ServiceSheetReader.Cell(text: text, box: CGRect(x: x, y: 1 - y - h / 2, width: w, height: h), slope: 0)
+        }
+        // B9a: "THIS AMOUNT 34.99" single-cell summary page + B9d negative credit
+        let summaryPage = [
+            cell("THIS AMOUNT 34.99", x: 0.5, y: 0.8),
+            cell("TOTAL LINE A -$42.50", x: 0.4, y: 0.4),
+            cell("A TIRE CREDIT", x: 0.1, y: 0.2),
+            cell("a lowercase note in left margin", x: 0.1, y: 0.3)
+        ]
+        let reading = try ServiceSheetReader.read([summaryPage])
+        XCTAssertEqual(reading.total, Decimal(string: "34.99"))
+        XCTAssertEqual(reading.items.count, 1)
+        XCTAssertEqual(reading.items.first?.price, Decimal(string: "-42.50"))
+
+        // B9b: Multi-page split item keeps real title even when footer page comes first
+        let page2Footer = [
+            cell("TOTAL LINE", x: 0.45, y: 0.3, w: 0.12),
+            cell("C:", x: 0.58, y: 0.3, w: 0.03),
+            cell("149.00", x: 0.72, y: 0.3, w: 0.08)
+        ]
+        let page1Header = [
+            cell("LINE OPCODE", x: 0.1, y: 0.15),
+            cell("C SPARK PLUGS", x: 0.1, y: 0.25)
+        ]
+        let merged = try ServiceSheetReader.read([page2Footer, page1Header])
+        XCTAssertEqual(merged.items.first?.name, "Spark Plugs")
+        XCTAssertEqual(merged.items.first?.price, Decimal(string: "149.00"))
+
+        // B9g: Duplicate checklist pages deduplicate introductory note
+        let checklist = [cell("Multi-Point Inspection Checklist", x: 0.2, y: 0.1)]
+        let checkReading = try ServiceSheetReader.read([checklist, checklist])
+        XCTAssertEqual(checkReading.notes.count, 1)
+    }
+
+    @MainActor
+    func testServiceVisitValidationAndDuplicateItemHealing() throws {
+        let config = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+        let container = try ModelContainer(for: Schema(versionedSchema: CurrentVehicleSchema.self), configurations: config)
+        let context = container.mainContext
+        let car = Vehicle(make: "Honda", model: "Accord", year: "2023", isPrimary: true)
+        context.insert(car)
+        let event = VehicleEvent(date: .now, label: "Service")
+        context.insert(event)
+        event.vehicle = car
+
+        // Invalid values should fail before attaching a ServiceVisit
+        let bad = ServiceVisit.Values(odometerMiles: -10)
+        XCTAssertThrowsError(try event.applyService(bad, in: context))
+        XCTAssertNil(event.serviceVisit)
+
+        // Duplicate ServiceItem IDs are healed on apply
+        let sharedID = UUID()
+        let good = ServiceVisit.Values(items: [.init(id: sharedID, name: "Oil change", price: 50, status: .performed)])
+        try event.applyService(good, in: context)
+        let duplicate = ServiceItem(id: sharedID)
+        context.insert(duplicate)
+        duplicate.visit = event.serviceVisit
+        XCTAssertEqual(event.serviceVisit?.items?.count, 2)
+        try event.applyService(good, in: context)
+        try context.save()
+        XCTAssertEqual(event.serviceVisit?.items?.count, 1)
+    }
+
+    @MainActor
+    func testRestorePreviewOmitsEmptySeparatorsAndDeleteClearsDraft() throws {
+        let config = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+        let container = try ModelContainer(for: Schema(versionedSchema: CurrentVehicleSchema.self), configurations: config)
+        let context = container.mainContext
+        let car = Vehicle(make: "Honda", model: "Civic", year: "2021", isPrimary: true)
+        context.insert(car)
+        let fill = FillUp(date: .now, distance: 300, distanceUnit: .miles, fuelAmount: 10, fuelUnit: .gallons,
+                          pricePerFuelAmount: 3, priceUnit: .dollars, notes: "")
+        context.insert(fill)
+        fill.vehicle = car
+        try context.save()
+
+        let backup = try VehicleBackup(context: context)
+        let emptyContainer = try ModelContainer(for: Schema(versionedSchema: CurrentVehicleSchema.self), configurations: config)
+        let empty = try VehicleBackup(context: emptyContainer.mainContext)
+        let preview = try RestorePreview(backup: backup, local: empty)
+        let tankRow = try XCTUnwrap(preview.rows.first { if case .tank = $0.id { return true }; return false })
+        XCTAssertFalse(tankRow.incoming.hasSuffix(" · "), tankRow.incoming)
+        XCTAssertFalse(tankRow.incoming.contains(" ·  · "), tankRow.incoming)
+
+        // M12: permanently deleting an archived vehicle clears its FillUpDraft
+        FillUpDraft.write(FillUp.Values(distance: 123), for: car.id)
+        XCTAssertTrue(FillUpDraft.stored.contains { $0.vehicleID == car.id })
+        try car.apply(.archive, in: context)
+        try car.apply(.permanentlyDelete, in: context)
+        XCTAssertFalse(FillUpDraft.stored.contains { $0.vehicleID == car.id })
+    }
+
+    @MainActor
+    func testStationPickerRecentStationsHandlesMoreThanFiveStationsAndDuplicates() {
+        func makeFill(_ id: String?) -> FillUp {
+            let fill = FillUp(date: .now, distance: 250, distanceUnit: .miles, fuelAmount: 10,
+                              fuelUnit: .gallons, pricePerFuelAmount: 3, priceUnit: .dollars, notes: nil)
+            if let id {
+                fill.linkedStation = Station(GasStation(id: id, name: "Station \(id)", address: ""))
+            }
+            return fill
+        }
+
+        // Fewer than 5 distinct stations returns them in order (previously returned [] due to stateful lazy filter)
+        let shortHistory = [makeFill("A"), makeFill("A"), makeFill("B")]
+        XCTAssertEqual(StationPicker.recentStations(from: shortHistory).map(\.id), ["A", "B"])
+
+        // 6+ distinct stations returns the first 5 without crashing (previously trapped in Range lowerBound <= upperBound)
+        let longHistory = ["S1", "S2", "S1", nil, "S3", "S4", "S5", "S6", "S7"].map(makeFill)
+        XCTAssertEqual(StationPicker.recentStations(from: longHistory).map(\.id), ["S1", "S2", "S3", "S4", "S5"])
     }
 }

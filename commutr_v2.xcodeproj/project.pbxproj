@@ -9,15 +9,10 @@
 /* Begin PBXBuildFile section */
 		1A52230F8A6448FFB6C015C2 /* StationMigration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A52230F8A6448FFB6C015C3 /* StationMigration.swift */; };
 		4F33144B2B0DA861003934B3 /* MathUtils.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F33144A2B0DA861003934B3 /* MathUtils.swift */; };
-		4F35F3532B0DB9F900D0AD49 /* AverageFuelEconomyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F35F3522B0DB9F900D0AD49 /* AverageFuelEconomyView.swift */; };
-		4F35F3562B0DCE2000D0AD49 /* GuageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F35F3552B0DCE2000D0AD49 /* GuageView.swift */; };
-		4F725D122E00A9D4001C10EE /* AveragePricePerGallonView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F725D112E00A9D4001C10EE /* AveragePricePerGallonView.swift */; };
 		4F72948F2B09228300114DC1 /* VehicleListItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F72948E2B09228300114DC1 /* VehicleListItem.swift */; };
 		4F7294912B096BE900114DC1 /* VehicleDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F7294902B096BE900114DC1 /* VehicleDetailView.swift */; };
 		4F7294942B09807A00114DC1 /* FillUp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F7294932B09807A00114DC1 /* FillUp.swift */; };
 		4F81CBB92B0D82FB0059E95F /* AddFillUpButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F81CBB82B0D82FB0059E95F /* AddFillUpButton.swift */; };
-		4FB7B23A2B6365C6009E3362 /* AverageDistanceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FB7B2392B6365C6009E3362 /* AverageDistanceView.swift */; };
-		4FB7B23C2B6368B9009E3362 /* AveragePricePerTankView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FB7B23B2B6368B9009E3362 /* AveragePricePerTankView.swift */; };
 		4FEC8C7E2B0A7BB4002DAFEB /* FillUpFormView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FEC8C7D2B0A7BB4002DAFEB /* FillUpFormView.swift */; };
 		4FEF4CE02B0C4394007900D2 /* FillUpsListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FEF4CDF2B0C4394007900D2 /* FillUpsListView.swift */; };
 		4FEF4CE22B0D7EB2007900D2 /* VehicleFillUpsCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FEF4CE12B0D7EB2007900D2 /* VehicleFillUpsCardView.swift */; };
@@ -106,15 +101,10 @@
 		1A52230F8A6448FFB6C015C3 /* StationMigration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StationMigration.swift; sourceTree = "<group>"; };
 		1C45660EF42929130A37A802 /* LogFillUpWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LogFillUpWidget.swift; sourceTree = "<group>"; };
 		4F33144A2B0DA861003934B3 /* MathUtils.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MathUtils.swift; sourceTree = "<group>"; };
-		4F35F3522B0DB9F900D0AD49 /* AverageFuelEconomyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AverageFuelEconomyView.swift; sourceTree = "<group>"; };
-		4F35F3552B0DCE2000D0AD49 /* GuageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuageView.swift; sourceTree = "<group>"; };
-		4F725D112E00A9D4001C10EE /* AveragePricePerGallonView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AveragePricePerGallonView.swift; sourceTree = "<group>"; };
 		4F72948E2B09228300114DC1 /* VehicleListItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleListItem.swift; sourceTree = "<group>"; };
 		4F7294902B096BE900114DC1 /* VehicleDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleDetailView.swift; sourceTree = "<group>"; };
 		4F7294932B09807A00114DC1 /* FillUp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FillUp.swift; sourceTree = "<group>"; };
 		4F81CBB82B0D82FB0059E95F /* AddFillUpButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddFillUpButton.swift; sourceTree = "<group>"; };
-		4FB7B2392B6365C6009E3362 /* AverageDistanceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AverageDistanceView.swift; sourceTree = "<group>"; };
-		4FB7B23B2B6368B9009E3362 /* AveragePricePerTankView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AveragePricePerTankView.swift; sourceTree = "<group>"; };
 		4FEC8C7D2B0A7BB4002DAFEB /* FillUpFormView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FillUpFormView.swift; sourceTree = "<group>"; };
 		4FEF4CDF2B0C4394007900D2 /* FillUpsListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FillUpsListView.swift; sourceTree = "<group>"; };
 		4FEF4CE12B0D7EB2007900D2 /* VehicleFillUpsCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleFillUpsCardView.swift; sourceTree = "<group>"; };
@@ -204,14 +194,6 @@
 			name = Frameworks;
 			sourceTree = "<group>";
 		};
-		4F35F3542B0DCE0C00D0AD49 /* Components */ = {
-			isa = PBXGroup;
-			children = (
-				4F35F3552B0DCE2000D0AD49 /* GuageView.swift */,
-			);
-			path = Components;
-			sourceTree = "<group>";
-		};
 		4F7294922B09806B00114DC1 /* FillUps */ = {
 			isa = PBXGroup;
 			children = (
@@ -229,10 +211,6 @@
 				4FEF4CDF2B0C4394007900D2 /* FillUpsListView.swift */,
 				4FEF4CE12B0D7EB2007900D2 /* VehicleFillUpsCardView.swift */,
 				4F81CBB82B0D82FB0059E95F /* AddFillUpButton.swift */,
-				4F35F3522B0DB9F900D0AD49 /* AverageFuelEconomyView.swift */,
-				4FB7B2392B6365C6009E3362 /* AverageDistanceView.swift */,
-				4FB7B23B2B6368B9009E3362 /* AveragePricePerTankView.swift */,
-				4F725D112E00A9D4001C10EE /* AveragePricePerGallonView.swift */,
 			);
 			path = FillUps;
 			sourceTree = "<group>";
@@ -240,7 +218,6 @@
 		4F7294952B09845100114DC1 /* Shared */ = {
 			isa = PBXGroup;
 			children = (
-				4F35F3542B0DCE0C00D0AD49 /* Components */,
 				4F33144A2B0DA861003934B3 /* MathUtils.swift */,
 			);
 			path = Shared;
@@ -526,7 +503,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				4F7294942B09807A00114DC1 /* FillUp.swift in Sources */,
-				4FB7B23A2B6365C6009E3362 /* AverageDistanceView.swift in Sources */,
 				4F7294912B096BE900114DC1 /* VehicleDetailView.swift in Sources */,
 				F1A402762C00000100000002 /* VehicleChartsView.swift in Sources */,
 				F1A402762C00002400000002 /* SeasonalComparisonView.swift in Sources */,
@@ -559,10 +535,6 @@
 				4FEF4CE22B0D7EB2007900D2 /* VehicleFillUpsCardView.swift in Sources */,
 				4F72948F2B09228300114DC1 /* VehicleListItem.swift in Sources */,
 				4FF47EE02B0434D1001829EE /* VehicleListView.swift in Sources */,
-				4F35F3562B0DCE2000D0AD49 /* GuageView.swift in Sources */,
-				4F725D122E00A9D4001C10EE /* AveragePricePerGallonView.swift in Sources */,
-				4FB7B23C2B6368B9009E3362 /* AveragePricePerTankView.swift in Sources */,
-				4F35F3532B0DB9F900D0AD49 /* AverageFuelEconomyView.swift in Sources */,
 				4F81CBB92B0D82FB0059E95F /* AddFillUpButton.swift in Sources */,
 				4F33144B2B0DA861003934B3 /* MathUtils.swift in Sources */,
 				4FF47EDE2B0434D1001829EE /* commutr_v2App.swift in Sources */,

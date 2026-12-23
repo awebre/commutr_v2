@@ -17,7 +17,7 @@ enum TripDisplayReader {
         let markers = lines.filter { $0.text.range(of: #"(?i)^\s*(?:trip\s*[ab]?|[ab])(?=\s|[0-9]|$)"#, options: .regularExpression) != nil }
         let labels = markers.map { $0.text.uppercased().replacingOccurrences(of: "TRIP", with: "").trimmingCharacters(in: .whitespaces).first }
         if labels.contains("A") && labels.contains("B") { return nil }
-        let context = CIContext()
+        let context = PumpDisplayReader.sharedCIContext
         if let heading = markers.first(where: { $0.text.range(of: #"(?i)^\s*trip\s*[12]\s*$"#, options: .regularExpression) != nil }) {
             guard markers.count == 1 else { return nil }
             return try numberedTrip(heading: heading, lines: lines, image: image, context: context)
@@ -40,11 +40,7 @@ enum TripDisplayReader {
                 row += " " + next.text
                 bounds = bounds.union(next.bounds)
             }
-            let rect = VNImageRectForNormalizedRect(bounds, Int(image.extent.width), Int(image.extent.height))
-                .offsetBy(dx: image.extent.minX, dy: image.extent.minY)
-            let cropRect = rect.insetBy(dx: -rect.height, dy: -rect.height * 0.7).intersection(image.extent)
-            guard let crop = context.createCGImage(image, from: cropRect) else { continue }
-            func parse(_ text: String) -> TripReading? {
+            func parse(_ text: String) -> (label: String, distance: Decimal, unit: String)? {
                 // Vision sometimes returns Cyrillic lookalikes in the km suffix on segmented LCDs.
                 let text = text.replacingOccurrences(of: "к", with: "k")
                     .replacingOccurrences(of: "м", with: "m") as NSString
@@ -53,16 +49,19 @@ enum TripDisplayReader {
                       distance > 0 else { return nil }
                 let label = text.substring(with: match.range(at: 1)).uppercased()
                     .replacingOccurrences(of: "TRIP", with: "").trimmingCharacters(in: .whitespaces)
-                return TripReading(label: label.isEmpty ? "Trip" : "Trip " + label, distance: distance,
-                                   unit: text.substring(with: match.range(at: 3)).lowercased() == "km" ? "km" : "mi", crop: crop)
+                return (label.isEmpty ? "Trip" : "Trip " + label, distance,
+                        text.substring(with: match.range(at: 3)).lowercased() == "km" ? "km" : "mi")
             }
 
             guard let original = parse(row) else { continue }
+            let rect = PumpDisplayReader.imageRect(bounds, in: image)
+            let cropRect = rect.insetBy(dx: -rect.height, dy: -rect.height * 0.7).intersection(image.extent)
+            guard let crop = context.createCGImage(image, from: cropRect) else { continue }
             let tokens = try PumpDisplayReader.recognize(VNImageRequestHandler(cgImage: crop))
             let candidate = tokens.sorted { $0.bounds.midX < $1.bounds.midX }.map(\.text).joined(separator: " ")
             guard let confirmation = parse(candidate), confirmation.label == original.label,
                   confirmation.distance == original.distance, confirmation.unit == original.unit else { continue }
-            readings.append(original)
+            readings.append(TripReading(label: original.label, distance: original.distance, unit: original.unit, crop: crop))
         }
         if readings.isEmpty && markers.count <= 1,
            let recovered = try readBadgedDistance(in: image, lines: lines, context: context) {
@@ -102,10 +101,8 @@ enum TripDisplayReader {
             !line.bounds.intersects(unit.bounds)
         }) else { return nil }
         let bounds = number.bounds.union(unit.bounds)
-        let size = image.extent.size
         func crop(_ bounds: CGRect) -> CGImage? {
-            let rect = VNImageRectForNormalizedRect(bounds, Int(size.width), Int(size.height))
-                .offsetBy(dx: image.extent.minX, dy: image.extent.minY).intersection(image.extent)
+            let rect = PumpDisplayReader.imageRect(bounds, in: image).intersection(image.extent)
             return context.createCGImage(image, from: rect)
         }
         let padded = bounds.insetBy(dx: -number.bounds.width * 0.15, dy: -number.bounds.height * 0.15)
@@ -128,8 +125,7 @@ enum TripDisplayReader {
             $0.text.range(of: #"(?i)^\s*[0-9]{1,4}[.,][0-9]\s*(km|mi|miles)[®™]?\s*$"#, options: .regularExpression) != nil
         }
         guard distances.count == 1, let line = distances.first else { return nil }
-        let row = VNImageRectForNormalizedRect(line.bounds, Int(image.extent.width), Int(image.extent.height))
-            .offsetBy(dx: image.extent.minX, dy: image.extent.minY)
+        let row = PumpDisplayReader.imageRect(line.bounds, in: image)
         let height = row.height
         let region = CGRect(x: row.minX - 9 * height, y: row.midY - 1.5 * height,
                             width: 9 * height, height: 3 * height).integral.intersection(image.extent)
@@ -211,8 +207,7 @@ enum TripDisplayReader {
                 $0.bounds.minX < bounds.minX + 0.5 * bounds.width
         }) else { return nil }
 
-        let row = VNImageRectForNormalizedRect(bounds, Int(image.extent.width), Int(image.extent.height))
-            .offsetBy(dx: image.extent.minX, dy: image.extent.minY)
+        let row = PumpDisplayReader.imageRect(bounds, in: image)
         let pixelHeight = row.height
         let window = CGRect(x: row.minX - 4.15 * pixelHeight, y: row.midY - 0.72 * pixelHeight,
                             width: 1.47 * pixelHeight, height: 1.25 * pixelHeight).intersection(image.extent)
@@ -221,7 +216,7 @@ enum TripDisplayReader {
         let letters = try [100.0, 160.0].flatMap { targetHeight -> [String] in
             let scale = targetHeight / window.height
             let scaled = crop.transformed(by: .init(scaleX: scale, y: scale))
-            let contrasted = scaled.applyingFilter("CIColorControls", parameters: [kCIInputSaturationKey: 0, kCIInputContrastKey: 1.8])
+            let contrasted = PumpDisplayReader.highContrast(scaled)
             return try [scaled, contrasted].compactMap { rendition in
                 guard let cg = context.createCGImage(rendition, from: rendition.extent) else { return nil }
                 return try selectorLetter(in: cg)

@@ -18,10 +18,14 @@ private struct Provider: TimelineProvider {
 
 private struct ShortcutView: View {
     @Environment(\.widgetFamily) private var family
+    @Environment(\.redactionReasons) private var redactionReasons
 
     let draft: WidgetDraft?
     private var title: String { draft == nil ? "Log Fill-Up" : "Resume Fill-Up" }
     private var symbol: String { draft == nil ? "fuelpump.fill" : "arrow.uturn.forward.circle.fill" }
+    private var accessibleDetail: String? {
+        redactionReasons.contains(.privacy) ? nil : draft?.detail
+    }
 
     var body: some View {
         Group {
@@ -49,7 +53,7 @@ private struct ShortcutView: View {
             }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel([title, draft?.detail].compactMap { $0 }.joined(separator: ", "))
+        .accessibilityLabel([title, accessibleDetail].compactMap { $0 }.joined(separator: ", "))
         .containerBackground(.background, for: .widget)
         .widgetURL(WidgetDraft.url(for: draft))
     }
