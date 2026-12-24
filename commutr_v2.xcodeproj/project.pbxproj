@@ -603,7 +603,7 @@
 				INFOPLIST_FILE = LogFillUpWidget/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Log Fill-Up";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 2.5;
+				MARKETING_VERSION = 2.5.1;
 				CODE_SIGN_ENTITLEMENTS = LogFillUpWidget/LogFillUpWidget.entitlements;
 				PRODUCT_BUNDLE_IDENTIFIER = com.austinwebre.commutr.LogFillUpWidget;
 				PRODUCT_NAME = LogFillUpWidget;
@@ -627,7 +627,7 @@
 				INFOPLIST_FILE = LogFillUpWidget/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Log Fill-Up";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 2.5;
+				MARKETING_VERSION = 2.5.1;
 				CODE_SIGN_ENTITLEMENTS = LogFillUpWidget/LogFillUpWidget.entitlements;
 				PRODUCT_BUNDLE_IDENTIFIER = com.austinwebre.commutr.LogFillUpWidget;
 				PRODUCT_NAME = LogFillUpWidget;
@@ -783,7 +783,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.5;
+				MARKETING_VERSION = 2.5.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.austinwebre.commutr;
 				PRODUCT_NAME = "Daily Commutr";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -816,7 +816,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.5;
+				MARKETING_VERSION = 2.5.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.austinwebre.commutr;
 				PRODUCT_NAME = "Daily Commutr";
 				SWIFT_EMIT_LOC_STRINGS = YES;
