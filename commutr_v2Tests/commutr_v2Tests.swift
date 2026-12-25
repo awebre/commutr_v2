@@ -93,6 +93,33 @@ final class PumpDisplayReaderTests: XCTestCase {
                        Decimal(string: "101.67"))
     }
 
+    func testStandaloneDollarAndGallonsLabelsEstimatePricePerGallon() throws {
+        let sale = line("46.98", x: 0.42, y: 0.62, width: 0.24, height: 0.08)
+        let volume = line("16.433", x: 0.42, y: 0.42, width: 0.24, height: 0.08)
+        let original = [
+            line("$", x: 0.25, y: 0.63, width: 0.04, height: 0.05),
+            sale,
+            line("Gallons", x: 0.20, y: 0.43, width: 0.14, height: 0.05),
+            volume
+        ]
+
+        let reading = try XCTUnwrap(PumpDisplayReader.interpret(original: original, supporting: [sale, volume]))
+        XCTAssertEqual(reading.gallons, Decimal(string: "16.433"))
+        XCTAssertEqual(reading.sale, Decimal(string: "46.98"))
+        XCTAssertEqual(reading.pricePerGallon, Decimal(string: "2.859"))
+        XCTAssertTrue(reading.isPriceEstimated)
+    }
+
+    func testEstimatedPricePerGallonRoundsToThreeDecimalsAndRejectsInvalidInputs() {
+        XCTAssertEqual(
+            PumpDisplayReading.estimatedPricePerGallon(sale: Decimal(string: "46.98")!, gallons: Decimal(string: "16.433")!),
+            Decimal(string: "2.859")
+        )
+        XCTAssertNil(PumpDisplayReading.estimatedPricePerGallon(sale: 0, gallons: 10))
+        XCTAssertNil(PumpDisplayReading.estimatedPricePerGallon(sale: 35, gallons: 0))
+        XCTAssertNil(PumpDisplayReading.estimatedPricePerGallon(sale: -10, gallons: 5))
+    }
+
     private func line(_ text: String, x: CGFloat, y: CGFloat, width: CGFloat, height: CGFloat) -> PumpDisplayReader.Line {
         PumpDisplayReader.Line(text: text, bounds: CGRect(x: x, y: y, width: width, height: height))
     }

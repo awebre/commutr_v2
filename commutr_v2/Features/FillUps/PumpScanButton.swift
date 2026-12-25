@@ -67,94 +67,20 @@ struct PumpScanButton: View {
         }
         .onDisappear { nearby.stop() }
         .sheet(item: $review, onDismiss: { nearby.stop() }) { review in
-            let options = stationOptions(for: review)
-            let selection = didChoose ? chosen : existingStation ?? StationMatch.suggested(options)
-            NavigationStack {
-                Form {
-                    Image(uiImage: review.photo)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(maxHeight: 260)
-                        .frame(maxWidth: .infinity)
-                        .accessibilityLabel("Pump display photo")
-
-                    Section {
-                        LabeledContent(review.reading.requiresGallonConfirmation ? "Volume" : "Gallons", value: review.reading.gallons.formatted())
-                        if let sale = review.reading.sale {
-                            LabeledContent(review.reading.requiresGallonConfirmation ? "Suggested total" : "Pump Total", value: sale.formatted(.currency(code: "USD")))
-                        }
-                        if let price = review.reading.pricePerGallon {
-                            LabeledContent(
-                                review.reading.requiresGallonConfirmation ? "Estimated $/US gal" : "Price per Gallon",
-                                value: price.formatted(.currency(code: "USD").precision(.fractionLength(3)))
-                            )
-                        }
-                    } footer: {
-                        if review.reading.requiresGallonConfirmation {
-                            Text("Was this in US gallons? Check the total and volume before applying them.")
-                        } else if review.reading.isPriceEstimated {
-                            Text("Check these readings against the pump. Price per gallon is estimated from the total and gallons.")
-                        } else if review.reading.pricePerGallon == nil {
-                            Text("Check gallons against the pump. Enter the price per gallon on the fill-up form.")
-                        } else {
-                            Text("Check these readings against the pump before using them.")
-                        }
-                    }
-                    Section("Station") {
-                        if case .loading = nearby.state {
-                            ProgressView("Looking for nearby stations…")
-                        }
-                        if let selection, !options.prefix(3).contains(where: { $0.candidate.station.id == selection.id }) {
-                            Label(selection.name, systemImage: "checkmark")
-                        }
-                        ForEach(options.prefix(3), id: \.candidate.station.id) { option in
-                            let station = option.candidate.station
-                            Button {
-                                chosen = station
-                                didChoose = true
-                            } label: {
-                                HStack {
-                                    VStack(alignment: .leading) {
-                                        Text(station.name)
-                                        Text(station.address).font(.caption)
-                                        if let evidence = option.evidence {
-                                            Text("“\(evidence)” visible on pump").font(.caption)
-                                        } else {
-                                            Text("\(Int(option.candidate.distance.rounded())) m from capture location").font(.caption)
-                                        }
-                                    }
-                                    Spacer()
-                                    if selection?.id == station.id { Image(systemName: "checkmark") }
-                                }
-                            }
-                        }
-                        if selection != nil {
-                            Button("Use readings without a station") {
-                                chosen = nil
-                                didChoose = true
-                            }
-                        } else if options.isEmpty, case .loading = nearby.state {
-                            EmptyView()
-                        } else if options.isEmpty {
-                            Text("No station match").foregroundStyle(.secondary)
-                        }
-                    }
-                    SaveFailedScan(scanner: "Pump", readings: reportedValues(review.reading, station: StationMatch.suggested(options)), photo: review.photo, recognizedText: review.text)
+            PumpReviewSheet(
+                photo: review.photo,
+                text: review.text,
+                initialReading: review.reading,
+                existingStation: existingStation,
+                nearbyState: nearby.state,
+                chosen: $chosen,
+                didChoose: $didChoose,
+                onCancel: { self.review = nil },
+                onApply: { updatedReading, station in
+                    apply(updatedReading, station)
+                    self.review = nil
                 }
-                .navigationTitle("Review Pump Scan")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("Cancel") { self.review = nil }
-                    }
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button(review.reading.requiresGallonConfirmation ? "Use US gallons" : "Use Readings") {
-                            apply(review.reading, selection)
-                            self.review = nil
-                        }
-                    }
-                }
-            }
+            )
         }
         .sheet(isPresented: Binding(get: { unreadPhoto != nil }, set: { if !$0 { unreadPhoto = nil } })) {
             if let unreadPhoto {
@@ -178,21 +104,6 @@ struct PumpScanButton: View {
         } message: {
             Text("Try a closer, straight-on photo of the sale and gallons, or enter the readings manually.")
         }
-    }
-
-    private func reportedValues(_ reading: PumpDisplayReading, station: GasStation?) -> [String: String] {
-        var values = [reading.requiresGallonConfirmation ? "Volume (unit unconfirmed)" : "Gallons": "\(reading.gallons)"]
-        if let sale = reading.sale { values["Sale ($)"] = "\(sale)" }
-        if let price = reading.pricePerGallon {
-            values[reading.isPriceEstimated ? "Estimated $/gal" : "$/gal"] = "\(price)"
-        }
-        if let station { values["Station"] = station.name }
-        return values
-    }
-
-    private func stationOptions(for review: Review) -> [StationMatch.Option] {
-        guard case .results(let matches) = nearby.state else { return [] }
-        return StationMatch.options(matches, text: review.text)
     }
 
     private func scanCapturedPhoto() {
@@ -246,5 +157,214 @@ struct PumpScanButton: View {
             nearby.stop()
             if let decodedPhoto { unreadPhoto = decodedPhoto } else { showReadError = true }
         }
+    }
+}
+
+private struct PumpReviewSheet: View {
+    private enum Field {
+        case gallons, sale
+    }
+
+    let photo: UIImage
+    let text: [String]
+    let initialReading: PumpDisplayReading
+    let existingStation: GasStation?
+    let nearbyState: NearbyStations.State
+    @Binding var chosen: GasStation?
+    @Binding var didChoose: Bool
+    let onCancel: () -> Void
+    let onApply: (PumpDisplayReading, GasStation?) -> Void
+
+    @State private var gallons: Decimal?
+    @State private var sale: Decimal?
+    @FocusState private var focusedField: Field?
+
+    init(
+        photo: UIImage,
+        text: [String],
+        initialReading: PumpDisplayReading,
+        existingStation: GasStation?,
+        nearbyState: NearbyStations.State,
+        chosen: Binding<GasStation?>,
+        didChoose: Binding<Bool>,
+        onCancel: @escaping () -> Void,
+        onApply: @escaping (PumpDisplayReading, GasStation?) -> Void
+    ) {
+        self.photo = photo
+        self.text = text
+        self.initialReading = initialReading
+        self.existingStation = existingStation
+        self.nearbyState = nearbyState
+        self._chosen = chosen
+        self._didChoose = didChoose
+        self.onCancel = onCancel
+        self.onApply = onApply
+        self._gallons = State(initialValue: initialReading.gallons)
+        self._sale = State(initialValue: initialReading.sale)
+    }
+
+    private var stationOptions: [StationMatch.Option] {
+        guard case .results(let matches) = nearbyState else { return [] }
+        return StationMatch.options(matches, text: text)
+    }
+
+    private var effectiveReading: PumpDisplayReading? {
+        guard let gallons, gallons > 0, !gallons.isNaN else { return nil }
+        if let sale, sale <= 0 || sale.isNaN { return nil }
+        let cleanSale = sale
+
+        if gallons == initialReading.gallons,
+           cleanSale == initialReading.sale,
+           !initialReading.isPriceEstimated,
+           let exact = initialReading.pricePerGallon {
+            return PumpDisplayReading(
+                gallons: gallons,
+                pricePerGallon: exact,
+                sale: cleanSale,
+                isPriceEstimated: false,
+                requiresGallonConfirmation: initialReading.requiresGallonConfirmation
+            )
+        }
+
+        if let cleanSale,
+           let estimated = PumpDisplayReading.estimatedPricePerGallon(sale: cleanSale, gallons: gallons) {
+            return PumpDisplayReading(
+                gallons: gallons,
+                pricePerGallon: estimated,
+                sale: cleanSale,
+                isPriceEstimated: true,
+                requiresGallonConfirmation: initialReading.requiresGallonConfirmation
+            )
+        }
+
+        return PumpDisplayReading(
+            gallons: gallons,
+            pricePerGallon: nil,
+            sale: nil,
+            isPriceEstimated: false,
+            requiresGallonConfirmation: initialReading.requiresGallonConfirmation
+        )
+    }
+
+    var body: some View {
+        let options = stationOptions
+        let selection = didChoose ? chosen : existingStation ?? StationMatch.suggested(options)
+        let currentReading = effectiveReading
+
+        NavigationStack {
+            Form {
+                Image(uiImage: photo)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxHeight: 260)
+                    .frame(maxWidth: .infinity)
+                    .accessibilityLabel("Pump display photo")
+
+                Section {
+                    LabeledContent(initialReading.requiresGallonConfirmation ? "Volume" : "Gallons") {
+                        TextField("0.000", value: $gallons, format: .number)
+                            .keyboardType(.decimalPad)
+                            .multilineTextAlignment(.trailing)
+                            .focused($focusedField, equals: .gallons)
+                    }
+                    LabeledContent(initialReading.requiresGallonConfirmation ? "Suggested Total ($)" : "Pump Total ($)") {
+                        TextField("Optional", value: $sale, format: .number)
+                            .keyboardType(.decimalPad)
+                            .multilineTextAlignment(.trailing)
+                            .focused($focusedField, equals: .sale)
+                    }
+                    LabeledContent(
+                        initialReading.requiresGallonConfirmation ? "Estimated $/US gal" : "Price per Gallon",
+                        value: currentReading?.pricePerGallon.map {
+                            $0.formatted(.currency(code: "USD").precision(.fractionLength(3)))
+                        } ?? "—"
+                    )
+                } footer: {
+                    if initialReading.requiresGallonConfirmation {
+                        Text("Was this in US gallons? Check the total and volume before applying them.")
+                    } else if currentReading?.isPriceEstimated == true {
+                        Text("Check these readings against the pump. Price per gallon is calculated from the pump total and gallons.")
+                    } else if currentReading?.pricePerGallon == nil {
+                        Text("Enter the pump total above to automatically calculate price per gallon, or enter it on the fill-up form.")
+                    } else {
+                        Text("Check these readings against the pump before using them.")
+                    }
+                }
+
+                Section("Station") {
+                    if case .loading = nearbyState {
+                        ProgressView("Looking for nearby stations…")
+                    }
+                    if let selection, !options.prefix(3).contains(where: { $0.candidate.station.id == selection.id }) {
+                        Label(selection.name, systemImage: "checkmark")
+                    }
+                    ForEach(options.prefix(3), id: \.candidate.station.id) { option in
+                        let station = option.candidate.station
+                        Button {
+                            chosen = station
+                            didChoose = true
+                        } label: {
+                            HStack {
+                                VStack(alignment: .leading) {
+                                    Text(station.name)
+                                    Text(station.address).font(.caption)
+                                    if let evidence = option.evidence {
+                                        Text("“\(evidence)” visible on pump").font(.caption)
+                                    } else {
+                                        Text("\(Int(option.candidate.distance.rounded())) m from capture location").font(.caption)
+                                    }
+                                }
+                                Spacer()
+                                if selection?.id == station.id { Image(systemName: "checkmark") }
+                            }
+                        }
+                    }
+                    if selection != nil {
+                        Button("Use readings without a station") {
+                            chosen = nil
+                            didChoose = true
+                        }
+                    } else if options.isEmpty, case .loading = nearbyState {
+                        EmptyView()
+                    } else if options.isEmpty {
+                        Text("No station match").foregroundStyle(.secondary)
+                    }
+                }
+
+                SaveFailedScan(
+                    scanner: "Pump",
+                    readings: reportedValues(currentReading ?? initialReading, station: StationMatch.suggested(options)),
+                    photo: photo,
+                    recognizedText: text
+                )
+            }
+            .navigationTitle("Review Pump Scan")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel", action: onCancel)
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(initialReading.requiresGallonConfirmation ? "Use US gallons" : "Use Readings") {
+                        guard let currentReading else { return }
+                        onApply(currentReading, selection)
+                    }
+                    .disabled(currentReading == nil)
+                }
+                ToolbarItem(placement: .keyboard) {
+                    Button("Done") { focusedField = nil }
+                }
+            }
+        }
+    }
+
+    private func reportedValues(_ reading: PumpDisplayReading, station: GasStation?) -> [String: String] {
+        var values = [reading.requiresGallonConfirmation ? "Volume (unit unconfirmed)" : "Gallons": "\(reading.gallons)"]
+        if let sale = reading.sale { values["Sale ($)"] = "\(sale)" }
+        if let price = reading.pricePerGallon {
+            values[reading.isPriceEstimated ? "Estimated $/gal" : "$/gal"] = "\(price)"
+        }
+        if let station { values["Station"] = station.name }
+        return values
     }
 }

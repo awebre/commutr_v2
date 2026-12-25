@@ -9,6 +9,11 @@ struct PumpDisplayReading: Equatable, Sendable {
     let sale: Decimal?
     let isPriceEstimated: Bool
     var requiresGallonConfirmation = false
+
+    static func estimatedPricePerGallon(sale: Decimal, gallons: Decimal) -> Decimal? {
+        guard sale > 0, gallons > 0, !sale.isNaN, !gallons.isNaN else { return nil }
+        return MathUtils.round(decimal: sale / gallons, scale: 3, mode: .plain)
+    }
 }
 
 enum PumpDisplayReader {
@@ -63,7 +68,7 @@ enum PumpDisplayReader {
 
         if let reading = try? readTouchscreenRows(in: image, original: original) { return reading }
         if original.filter({ field(for: $0) == .gallons }).count == 1,
-           original.filter({ field(for: $0) == .sale }).count == 1 {
+           (original.filter({ field(for: $0) == .sale }).count == 1 || standaloneSaleLabel(in: original) != nil) {
             let contrastRows = (try? recognize(VNImageRequestHandler(ciImage: contrast))) ?? []
             if let reading = try? readLabeledRows(in: image, original: original, supporting: supporting + fullSize + contrastRows,
                                                   confirmedGallons: baseline?.gallons) {
@@ -95,7 +100,9 @@ enum PumpDisplayReader {
             return PumpDisplayReading(gallons: gallons, pricePerGallon: price, sale: sale, isPriceEstimated: false)
         }
 
-        let price = MathUtils.round(decimal: sale / gallons, scale: 3, mode: .plain)
+        guard let price = PumpDisplayReading.estimatedPricePerGallon(sale: sale, gallons: gallons) else {
+            return PumpDisplayReading(gallons: gallons, pricePerGallon: nil, sale: sale, isPriceEstimated: false)
+        }
         return PumpDisplayReading(gallons: gallons, pricePerGallon: price, sale: sale, isPriceEstimated: true)
     }
 
@@ -390,7 +397,33 @@ enum PumpDisplayReader {
         }
         guard let gallons = agreedAmount(in: commaNormalized, decimalPlaces: 3, minimumVotes: 3),
               agreedAmount(in: passes, decimalPlaces: 3, minimumVotes: 2) == gallons else { return nil }
-        return reading(gallons: gallons, sale: nil, original: original)
+        let sale = readSeparatedSale(in: image, dollar: dollar, volumeBounds: bounds, gallons: gallons, context: context)
+        return reading(gallons: gallons, sale: sale, original: original)
+    }
+
+    private static func readSeparatedSale(in image: CIImage, dollar: CGRect, volumeBounds: CGRect,
+                                          gallons: Decimal, context: CIContext) -> Decimal? {
+        let dollarRect = imageRect(dollar, in: image)
+        let saleHeight = max(volumeBounds.height * 1.45, dollarRect.height * 2.4)
+        let saleBounds = CGRect(
+            x: volumeBounds.minX - 0.18 * volumeBounds.width,
+            y: max(volumeBounds.maxY, dollarRect.midY - 0.55 * saleHeight),
+            width: volumeBounds.width * 1.24,
+            height: saleHeight
+        ).intersection(image.extent)
+        guard !saleBounds.isEmpty else { return nil }
+        let passes = [200.0, 260.0, 320.0, 380.0].flatMap { height -> [[Line]] in
+            let enlarged = resizedCrop(image, to: saleBounds, height: height)
+            let contrast = highContrast(enlarged)
+            return [enlarged, contrast, contrast.applyingFilter("CIColorInvert")].map { rendition in
+                guard let rendered = context.createCGImage(rendition, from: rendition.extent) else { return [] }
+                return (try? recognize(VNImageRequestHandler(cgImage: rendered))) ?? []
+            }
+        }
+        guard let sale = agreedAmount(in: passes, decimalPlaces: 2, minimumVotes: 3),
+              let unitPrice = PumpDisplayReading.estimatedPricePerGallon(sale: sale, gallons: gallons),
+              unitPrice >= Decimal(string: "0.50")!, unitPrice <= Decimal(25) else { return nil }
+        return sale
     }
 
     private static func locateSeparatedVolume(in image: CIImage, label: CGRect, separation: CGFloat,
@@ -528,8 +561,25 @@ enum PumpDisplayReader {
         Field.allCases.first { line.text.range(of: $0.labelPattern, options: [.regularExpression, .caseInsensitive]) != nil }
     }
 
+    private static func standaloneSaleLabel(in lines: [Line]) -> Line? {
+        guard !lines.contains(where: { field(for: $0) == .sale }) else { return nil }
+        let gallonLabels = lines.filter { field(for: $0) == .gallons }
+        let dollarLabels = lines.filter { $0.text.trimmingCharacters(in: .whitespaces) == "$" }
+        guard gallonLabels.count == 1, dollarLabels.count == 1,
+              let gallon = gallonLabels.first, let dollar = dollarLabels.first else { return nil }
+        let separation = dollar.bounds.midY - gallon.bounds.midY
+        let minX = gallon.bounds.minX - 0.5 * gallon.bounds.width
+        let maxX = gallon.bounds.maxX + 0.5 * gallon.bounds.width
+        guard separation > 0.8 * gallon.bounds.height, separation < 4.5 * gallon.bounds.height,
+              (minX...maxX).contains(dollar.bounds.midX) else { return nil }
+        return dollar
+    }
+
     private static func nearestReadout(for field: Field, in lines: [Line], excluding excluded: Line? = nil) -> Line? {
-        let labels = lines.filter { Self.field(for: $0) == field }
+        var labels = lines.filter { Self.field(for: $0) == field }
+        if labels.isEmpty, field == .sale, let dollar = standaloneSaleLabel(in: lines) {
+            labels = [dollar]
+        }
         guard !labels.isEmpty else { return nil }
         let inline = labels.compactMap { label -> Line? in
             if field == .gallons && (label.text.contains("$") || label.text.contains("/")) { return nil }
